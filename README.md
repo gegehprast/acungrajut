@@ -32,6 +32,22 @@ docker compose --profile https up -d --build
 
 If you use your own reverse proxy, it must pass on `Host`, `X-Forwarded-For` and WebSocket upgrades. Set `TRUSTED_PROXY` if its address is outside `172.16.0.0/12`.
 
+### Dokploy
+
+Create a Compose service of type Docker Compose (not Stack) from this repository, with compose path `./docker-compose.yml`. Fill in the Environment tab as in `.env.example`, with these differences:
+
+```sh
+APP_URL=https://shop.example.com
+# Dokploy's own panel uses port 3000
+WEB_PORT=127.0.0.1:3080
+# Dokploy's proxy is on an overlay network, normally 10.x
+TRUSTED_PROXY=10.0.0.0/8
+```
+
+Then add the domain to service `web`, port 80, with HTTPS and Let's Encrypt, and deploy. Leave the `https` profile off, since Dokploy handles HTTPS.
+
+If the deploy log warns that another app also has a service called `api`, rename one of them; requests could otherwise reach the wrong app.
+
 ### Before opening the shop
 
 With `SEED_DEMO=true` the shop starts with example content. Replace:
