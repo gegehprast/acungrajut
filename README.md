@@ -2,7 +2,7 @@
 
 Online shop for handmade crochet: storefront, admin panel and CMS. The shop and admin panel are in Indonesian.
 
-Built with [bunkit](https://github.com/gegehprast/bunkit) on Bun, with PostgreSQL, Redis, React and Tailwind CSS.
+This is the [bunkit](https://github.com/gegehprast/bunkit) port of the original Next.js version. It keeps that design and adds a backend, an admin panel and ordering. It runs on Bun, with PostgreSQL, Redis, React and Tailwind CSS.
 
 - **Made to order**: the catalog shows what was made before. Customers order a piece as it is, ask for changes, or describe something new
 - **Custom requests**: the customer sends a description and photos, the shop replies with a price for each variation, and accepting it creates one order
