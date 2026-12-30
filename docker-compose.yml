@@ -1,0 +1,132 @@
+# The complete shop. Copy .env.example to .env, fill it in, then:
+#
+#   docker compose up -d --build
+#
+# Add `--profile https` to also run Caddy, which gets a certificate for DOMAIN.
+name: acungrajut
+
+x-backend: &backend
+  image: acungrajut-backend
+  environment: &backend-env
+    APP_NAME: ${APP_NAME:-Acung Rajut}
+    APP_URL: ${APP_URL:-http://localhost:3000}
+    FRONTEND_INTERNAL_URL: http://web
+    DATABASE_URL: postgres://acungrajut:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/acungrajut
+    REDIS_URL: redis://redis:6379
+    ORDER_EXPIRY_HOURS: ${ORDER_EXPIRY_HOURS:-24}
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    MAIL_FROM: ${MAIL_FROM:-Acung Rajut <no-reply@localhost>}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+  volumes:
+    - uploads:/data/uploads
+    - private:/data/private
+  stop_grace_period: 20s
+
+services:
+  # Applies migrations and creates the admin account, then exits
+  setup:
+    <<: *backend
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    command: ["bun", "run", "setup"]
+    environment:
+      <<: *backend-env
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      SEED_DEMO: ${SEED_DEMO:-false}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    restart: unless-stopped
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3001/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+      start_interval: 1s
+
+  # Sends emails and cancels unpaid orders. Never run more than one.
+  worker:
+    <<: *backend
+    command: ["bun", "src/worker.ts"]
+    restart: unless-stopped
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  web:
+    image: acungrajut-web
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    restart: unless-stopped
+    ports: ["${WEB_PORT:-3000}:80"]
+    environment:
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-172.16.0.0/12}
+    volumes:
+      - uploads:/data/uploads:ro
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/index.html"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+      start_interval: 1s
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: acungrajut
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: acungrajut
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acungrajut -h 127.0.0.1"]
+      interval: 5s
+      retries: 20
+      start_period: 30s
+      start_interval: 1s
+
+  # Holds sessions and unsent emails, so it is persistent as well
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+      start_period: 30s
+      start_interval: 1s
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [web]
+
+volumes:
+  postgres:
+  redis:
+  uploads:
+  private:
+  caddy:

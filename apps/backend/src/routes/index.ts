@@ -1,0 +1,6 @@
+import "./admin.routes"
+import "./admin.websocket"
+import "./auth.routes"
+import "./order.routes"
+import "./store.routes"
+import "./system.routes"

@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@import "@fontsource-variable/recursive/casl.css";
+
+@theme {
+  --font-sans: "Recursive Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-main: #f06095;
+  --color-main-strong: #c42e69;
+  --color-main-dark: #9c1f50;
+  --color-secondary: #ffb1ce;
+  --color-shade: #f84b8b;
+  --color-blush: #fff1f6;
+  --color-ink: #43142a;
+  --color-ink-soft: #7d5165;
+
+  --shadow-item: -6px 8px 0 1px var(--color-shade);
+  --shadow-item-sm: -3px 4px 0 0 var(--color-shade);
+  --drop-shadow-main: -1px 2px 2px rgb(240 96 149 / 0.45);
+}
+
+@layer base {
+  body {
+    /* CASL 1 is Recursive's "casual" style, the brand's handwriting */
+    font-variation-settings: "CASL" 1;
+    @apply bg-white text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Rendered Markdown */
+@utility prose-store {
+  @apply leading-relaxed;
+
+  > * + * {
+    @apply mt-4;
+  }
+  h2,
+  h3 {
+    @apply mt-8 text-2xl font-semibold;
+  }
+  ul {
+    @apply list-disc space-y-1 pl-6;
+  }
+  ol {
+    @apply list-decimal space-y-1 pl-6;
+  }
+  li::marker {
+    color: var(--color-main);
+  }
+  a {
+    @apply font-medium text-main-strong underline underline-offset-4;
+  }
+  blockquote {
+    @apply rounded-lg bg-blush px-5 py-3;
+  }
+  img {
+    @apply rounded-lg;
+  }
+}

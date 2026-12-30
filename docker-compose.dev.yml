@@ -1,0 +1,34 @@
+# Backing services for local development. Run with `bun run dev:services`.
+# Bound to localhost on non-default ports so they never clash with a system
+# Postgres/Redis or with the production stack.
+name: acungrajut-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: acungrajut
+      POSTGRES_PASSWORD: acungrajut
+      POSTGRES_DB: acungrajut
+    ports: ["127.0.0.1:5442:5432"]
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acungrajut"]
+      interval: 2s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    ports: ["127.0.0.1:6389:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 20
+
+  # Catches every outgoing email: http://localhost:8035
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:1035:1025", "127.0.0.1:8035:8025"]
+
+volumes:
+  postgres:

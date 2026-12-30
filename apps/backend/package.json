@@ -1,0 +1,36 @@
+{
+    "name": "@apps/backend",
+    "version": "1.0.0",
+    "module": "src/main.ts",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "dev": "bun --env-file=.env.local --watch src/main.ts",
+        "dev:worker": "bun --env-file=.env.local --watch src/worker.ts",
+        "start": "bun src/main.ts",
+        "start:worker": "bun src/worker.ts",
+        "typecheck": "tsc --noEmit",
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "bun --env-file=.env.local scripts/migrate.ts",
+        "db:seed": "bun --env-file=.env.local scripts/seed.ts",
+        "db:studio": "drizzle-kit studio",
+        "setup": "bun scripts/migrate.ts && bun scripts/seed.ts",
+        "types:generate": "PORT=0 LOG_LEVEL=error bun scripts/generate-openapi.ts --types --output=../frontend/src/generated && LOG_LEVEL=error bun scripts/generate-ws-types.ts --output=../frontend/src/generated"
+    },
+    "dependencies": {
+        "@bunkit/result": "workspace:*",
+        "@bunkit/server": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "nodemailer": "^7.0.11",
+        "sharp": "^0.34.5",
+        "zod": "catalog:",
+        "zod-openapi": "catalog:"
+    },
+    "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/nodemailer": "^7.0.4",
+        "drizzle-kit": "catalog:",
+        "openapi-typescript": "catalog:",
+        "postgres": "catalog:"
+    }
+}

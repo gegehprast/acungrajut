@@ -1,0 +1,145 @@
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
+import { Badge, Button, Pagination, QueryView } from "@/components/ui"
+import { api, type Schemas, unwrap } from "@/lib/api"
+import { formatDate, formatPrice } from "@/lib/format"
+import { showError, showToast } from "@/lib/toast"
+import {
+  AdminHeader,
+  FilterTabs,
+  SearchBox,
+  Table,
+  useListParams,
+} from "./parts"
+
+type User = Schemas["AdminUser"]
+type Role = User["role"]
+
+const roles: Record<Role, string> = {
+  customer: "Customer",
+  staff: "Staff",
+  admin: "Admin",
+}
+const isRole = (value: string): value is Role => value in roles
+
+export function UsersPage({ me }: { me: Schemas["Me"] }) {
+  const client = useQueryClient()
+  const list = useListParams("role")
+  const query = {
+    page: list.page,
+    ...(list.search && { search: list.search }),
+    ...(isRole(list.filter) && { role: list.filter }),
+  }
+  const users = useQuery({
+    queryKey: ["admin", "users", query],
+    queryFn: () => unwrap(api.GET("/api/admin/users", { params: { query } })),
+    placeholderData: keepPreviousData,
+  })
+  const update = useMutation({
+    mutationFn: ({ id, role, disabled }: User) =>
+      unwrap(
+        api.PUT("/api/admin/users/{id}", {
+          params: { path: { id } },
+          body: { role, disabled },
+        }),
+      ),
+    onSuccess: (_, user) => showToast(`${user.name} was updated`),
+    onError: showError,
+    onSettled: () => client.invalidateQueries({ queryKey: ["admin", "users"] }),
+  })
+
+  return (
+    <>
+      <AdminHeader title="Users" />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <FilterTabs
+          value={list.filter}
+          onChange={list.setFilter}
+          options={[
+            { value: "", label: "Everyone" },
+            { value: "customer", label: "Customers" },
+            { value: "staff", label: "Staff" },
+            { value: "admin", label: "Admins" },
+          ]}
+        />
+        <SearchBox
+          value={list.search}
+          onChange={list.setSearch}
+          placeholder="Name or email"
+        />
+      </div>
+      <p className="mb-5 max-w-prose text-ink-soft">
+        Staff can manage orders, products and content. Only admins can open this
+        page and the settings.
+      </p>
+      <QueryView query={users}>
+        {({ items, total, page, pageSize }) => (
+          <>
+            <Table
+              head={["Name", "Since", "Orders", "Spent", "Role", ""]}
+              empty={items.length === 0 && "Nobody here."}
+            >
+              {items.map((user) => (
+                <tr key={user.id}>
+                  <td>
+                    <span className="font-medium">{user.name}</span>{" "}
+                    {user.disabled && <Badge tone="red">Disabled</Badge>}
+                    <span className="block text-ink-soft text-sm">
+                      {user.email}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap">
+                    {formatDate(user.createdAt)}
+                  </td>
+                  <td>{user.orderCount}</td>
+                  <td className="whitespace-nowrap">
+                    {formatPrice(user.totalSpent)}
+                  </td>
+                  <td>
+                    <select
+                      aria-label={`Role of ${user.name}`}
+                      value={user.role}
+                      disabled={user.id === me.id || update.isPending}
+                      onChange={({ target }) =>
+                        update.mutate({ ...user, role: target.value as Role })
+                      }
+                      className="rounded-lg border-2 border-secondary bg-white px-2 py-1 disabled:opacity-60"
+                    >
+                      {Object.entries(roles).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="text-right">
+                    {user.id !== me.id && (
+                      <Button
+                        variant={user.disabled ? "secondary" : "danger"}
+                        size="sm"
+                        disabled={update.isPending}
+                        onClick={() =>
+                          update.mutate({ ...user, disabled: !user.disabled })
+                        }
+                      >
+                        {user.disabled ? "Enable" : "Disable"}
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+            <Pagination
+              {...{ page, pageSize, total }}
+              onChange={list.setPage}
+            />
+          </>
+        )}
+      </QueryView>
+    </>
+  )
+}

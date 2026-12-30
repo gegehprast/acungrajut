@@ -1,0 +1,113 @@
+# Acung Rajut
+
+Online shop for handmade crochet bags: storefront, admin panel and CMS.
+
+Built with [bunkit](https://github.com/gegehprast/bunkit) on Bun, with PostgreSQL, Redis, React and Tailwind CSS.
+
+- **Shop**: catalog with variants and stock, search, guest checkout, accounts, vouchers, shipping by weight, order tracking, gallery, contact form
+- **Payment**: manual bank transfer; the customer uploads a proof and an admin confirms it
+- **Admin** (`/admin`): sales dashboard, orders, products, categories, vouchers, shipping, photos, pages, messages, users and settings, with live notifications
+
+## Deploy
+
+You need a server with Docker Compose.
+
+```sh
+cp .env.example .env   # fill in the passwords, address and email server
+docker compose up -d --build
+```
+
+The shop runs on port 3000. Sign in at `/login` with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then open `/admin`.
+
+`APP_URL` must be exactly the address that visitors use; signing in and ordering are refused from any other.
+
+For HTTPS, point a domain at the server, set `DOMAIN`, `APP_URL` and `WEB_PORT` as described in `.env.example`, and run:
+
+```sh
+docker compose --profile https up -d --build
+```
+
+If you use your own reverse proxy, it must pass on `Host`, `X-Forwarded-For` and WebSocket upgrades. Set `TRUSTED_PROXY` if its address is outside `172.16.0.0/12`.
+
+### Before opening the shop
+
+With `SEED_DEMO=true` the shop starts with example content. Replace:
+
+- the bank account, under Settings. **Customers are told to transfer money to it.**
+- prices, stock, sizes and descriptions
+- shipping prices, the `RAJUT10` voucher and the pages
+
+### Services
+
+| Service | Does |
+| --- | --- |
+| `web` | nginx: the built frontend and photos, and a proxy to `api` |
+| `api` | HTTP API and WebSocket |
+| `worker` | sends emails, cancels unpaid orders; run only one |
+| `setup` | applies migrations and creates the admin, then exits |
+| `postgres`, `redis` | data; sessions, cache and the email queue |
+| `caddy` | HTTPS, only with the `https` profile |
+
+### Update
+
+```sh
+git pull && docker compose up -d --build
+```
+
+### Back up
+
+Back up the database and both file volumes (photos and payment proofs):
+
+```sh
+docker compose exec -T postgres pg_dump -U acungrajut -Fc acungrajut > shop.dump
+docker compose exec -T api tar -cz -C /data uploads private > files.tar.gz
+```
+
+Restore into a running stack:
+
+```sh
+docker compose stop api worker
+docker compose exec -T postgres pg_restore -U acungrajut -d acungrajut --clean --if-exists < shop.dump
+docker compose start api worker
+docker compose exec -T api tar -xz -C /data < files.tar.gz
+docker compose exec redis redis-cli incr cache:version
+```
+
+## Develop
+
+You need Bun 1.3.3 or newer and Docker.
+
+```sh
+bun install
+cp apps/backend/.env.example apps/backend/.env.local
+bun run dev:services        # Postgres, Redis and Mailpit
+bun run backend:db:migrate
+bun run backend:db:seed
+bun run dev                 # http://localhost:5173
+```
+
+Outgoing emails show up in Mailpit at http://localhost:8035.
+
+| Command | Does |
+| --- | --- |
+| `bun run check` | format and fix with Biome |
+| `bun run lint` | Biome and type checks |
+| `bun run test` | tests (needs `dev:services`; uses its own database) |
+| `bun run generate` | regenerate the frontend's API types after changing a route |
+
+### Layout
+
+```
+apps/backend     API, worker, migrations, seed data
+apps/frontend    src/store is the shop, src/admin the admin panel
+packages         bunkit's server and result packages, vendored
+docker           nginx and Caddy configuration
+```
+
+### bunkit
+
+The `@bunkit/*` packages aren't on npm, so `packages/` holds a copy. Make changes in the bunkit repository, then copy them here:
+
+```sh
+BUNKIT_DIR=~/path/to/bunkit bun run bunkit:sync
+```

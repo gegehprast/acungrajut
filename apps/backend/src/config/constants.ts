@@ -1,0 +1,18 @@
+/** Error codes returned in the `code` field of API errors */
+export const ERROR_CODES = {
+  AUTH_REQUIRED: "AUTH_REQUIRED",
+  INVALID_CREDENTIALS: "INVALID_CREDENTIALS",
+  TOKEN_INVALID: "TOKEN_INVALID",
+  FORBIDDEN: "FORBIDDEN",
+  VALIDATION_ERROR: "VALIDATION_ERROR",
+  NOT_FOUND: "NOT_FOUND",
+  CONFLICT: "CONFLICT",
+  RATE_LIMIT_EXCEEDED: "RATE_LIMIT_EXCEEDED",
+  INTERNAL_ERROR: "INTERNAL_ERROR",
+  DATABASE_ERROR: "DATABASE_ERROR",
+} as const
+
+export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES]
+
+export const SESSION_COOKIE = "sid"
+export const CART_COOKIE = "cart"

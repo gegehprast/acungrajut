@@ -1,0 +1,201 @@
+import { useQuery } from "@tanstack/react-query"
+import { useState } from "react"
+import Markdown from "react-markdown"
+import { Link, useParams } from "react-router"
+import { Button, Photo, QueryView } from "@/components/ui"
+import { api, type Schemas, unwrap } from "@/lib/api"
+import { formatPrice } from "@/lib/format"
+import { useCartChange, useTitle } from "@/lib/hooks"
+import { showError, showToast } from "@/lib/toast"
+import { Container } from "./Layout"
+import { ProductGrid } from "./ProductCard"
+import { Quantity } from "./Quantity"
+import { WaveUpper } from "./Waves"
+
+export function ProductPage() {
+  const { slug = "" } = useParams()
+  const product = useQuery({
+    queryKey: ["product", slug],
+    queryFn: () =>
+      unwrap(api.GET("/api/products/{slug}", { params: { path: { slug } } })),
+  })
+  useTitle(product.data?.name)
+
+  return (
+    <>
+      <div className="bg-main pt-16 md:pt-24 lg:pt-28" />
+      <WaveUpper className="-mt-px" />
+      <Container className="-mt-[6vw] relative">
+        <QueryView query={product}>
+          {(data) => <Product key={data.id} product={data} />}
+        </QueryView>
+      </Container>
+    </>
+  )
+}
+
+function Product({ product }: { product: Schemas["ProductDetail"] }) {
+  const { variants, images } = product
+  const [variantId, setVariantId] = useState(
+    () => (variants.find(({ stock }) => stock > 0) ?? variants[0])?.id,
+  )
+  const [imageId, setImageId] = useState<string | null>(null)
+  const [quantity, setQuantity] = useState(1)
+  const change = useCartChange()
+
+  const variant = variants.find(({ id }) => id === variantId)
+  const image =
+    images.find(({ id }) => id === (imageId ?? variant?.imageId)) ??
+    images[0] ??
+    null
+  const stock = variant?.stock ?? 0
+
+  const facts = [
+    { label: "Material", value: product.material },
+    { label: "Size", value: product.dimensions },
+    {
+      label: "Weight",
+      value: product.weightGrams > 0 && `${product.weightGrams} g`,
+    },
+  ].filter(({ value }) => value)
+
+  function addToCart() {
+    if (!variant) return
+    change.mutate(
+      { type: "add", variantId: variant.id, quantity },
+      {
+        onSuccess: () => showToast(`${product.name} is in your cart`),
+        onError: showError,
+      },
+    )
+  }
+
+  return (
+    <>
+      <div className="grid gap-8 md:grid-cols-2 lg:gap-16">
+        <div>
+          <div className="overflow-hidden rounded-xl border-8 border-secondary shadow-item">
+            <Photo
+              key={image?.id}
+              image={image}
+              eager
+              sizes="(min-width: 768px) 42vw, 92vw"
+              className="aspect-[4/5] w-full"
+            />
+          </div>
+          {images.length > 1 && (
+            <div className="mt-6 flex flex-wrap gap-3">
+              {images.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={`Show ${item.alt || "photo"}`}
+                  aria-pressed={item.id === image?.id}
+                  onClick={() => setImageId(item.id)}
+                  className="overflow-hidden rounded-lg border-4 border-secondary aria-pressed:border-main-strong"
+                >
+                  <Photo image={item} sizes="80px" className="size-18" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="md:pt-[6vw]">
+          {product.category && (
+            <Link
+              to={`/collection?category=${product.category.slug}`}
+              className="font-medium text-main-strong underline-offset-4 hover:underline"
+            >
+              {product.category.name}
+            </Link>
+          )}
+          <h1 className="mt-1 font-semibold text-4xl leading-tight lg:text-5xl">
+            {product.name}
+          </h1>
+          {variant && (
+            <p className="mt-4 text-2xl">
+              {formatPrice(variant.price)}
+              {variant.compareAtPrice !== null &&
+                variant.compareAtPrice > variant.price && (
+                  <s className="ml-3 text-ink-soft text-xl">
+                    {formatPrice(variant.compareAtPrice)}
+                  </s>
+                )}
+            </p>
+          )}
+
+          {variants.length > 1 && (
+            <fieldset className="mt-6">
+              <legend className="mb-2 font-medium">Choose an option</legend>
+              <div className="flex flex-wrap gap-2">
+                {variants.map((item) => (
+                  <label
+                    key={item.id}
+                    className="cursor-pointer rounded-lg border-2 border-secondary px-4 py-2 font-medium has-checked:border-main-strong has-checked:bg-blush has-focus-visible:outline-3"
+                  >
+                    <input
+                      type="radio"
+                      name="variant"
+                      className="sr-only"
+                      checked={item.id === variantId}
+                      onChange={() => {
+                        setVariantId(item.id)
+                        setImageId(null)
+                        setQuantity(1)
+                      }}
+                    />
+                    <span className={item.stock === 0 ? "line-through" : ""}>
+                      {item.name}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          <div className="mt-7 flex flex-wrap items-center gap-4">
+            {stock > 0 && (
+              <Quantity value={quantity} max={stock} onChange={setQuantity} />
+            )}
+            <Button
+              size="lg"
+              disabled={stock === 0}
+              busy={change.isPending}
+              onClick={addToCart}
+            >
+              {stock === 0 ? "Sold out" : "Add to cart"}
+            </Button>
+          </div>
+          {stock > 0 && stock <= 5 && (
+            <p className="mt-3 font-medium text-main-strong">
+              Only {stock} left
+            </p>
+          )}
+
+          <div className="prose-store mt-8 max-w-prose">
+            <Markdown>{product.description}</Markdown>
+          </div>
+
+          {facts.length > 0 && (
+            <dl className="mt-8 grid max-w-md grid-cols-[auto_1fr] gap-x-8 gap-y-2 rounded-lg bg-blush px-5 py-4">
+              {facts.map(({ label, value }) => (
+                <div key={label} className="contents">
+                  <dt className="font-medium">{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </div>
+
+      {product.related.length > 0 && (
+        <section className="mt-24">
+          <h2 className="mb-8 font-semibold text-3xl">You may also like</h2>
+          <ProductGrid products={product.related} columns={4} />
+        </section>
+      )}
+    </>
+  )
+}
