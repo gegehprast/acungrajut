@@ -65,7 +65,7 @@ With `SEED_DEMO=true` the shop starts with example content. Replace:
 
 ### Passwords
 
-Customers who forgot their password ask on WhatsApp. An admin creates a one-time link under Pengguna and sends it to them. If no admin can sign in, create a link on the server:
+Customers who forgot their password ask on WhatsApp. An admin creates a one-time link under Pengguna and sends it to them. If no admin can sign in, create a link on the server with the account's email or WhatsApp number:
 
 ```sh
 docker compose exec api bun scripts/password-link.ts you@example.com
