@@ -3,6 +3,7 @@
     "version": "1.0.0",
     "type": "module",
     "private": true,
+    "license": "MIT",
     "scripts": {
         "dev": "concurrently -k -n api,worker,web -c magenta,yellow,cyan \"bun run backend:dev\" \"bun run worker:dev\" \"bun run frontend:dev\"",
         "dev:services": "docker compose -f docker-compose.dev.yml up -d --wait",

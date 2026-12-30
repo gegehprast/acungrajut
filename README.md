@@ -143,3 +143,7 @@ The `@bunkit/*` packages aren't on npm, so `packages/` holds a copy. Make change
 ```sh
 BUNKIT_DIR=~/path/to/bunkit bun run bunkit:sync
 ```
+
+## License
+
+The code is under the [MIT License](LICENSE). The Acung Rajut brand is not: the name, the logo and icons (also where they are drawn in code, such as `Logo.tsx` and `shapes.ts`) and the product photos in `apps/backend/seed/images` remain the property of Acung Rajut. Replace them if you use this code for your own shop.
