@@ -1,7 +1,7 @@
 import { mkdir, rm } from "node:fs/promises"
 import path from "node:path"
 import { count, desc, eq, ilike } from "drizzle-orm"
-import sharp from "sharp"
+import sharp, { type Sharp } from "sharp"
 import { config } from "@/config"
 import { attempt } from "@/core/attempt"
 import { invalidateCache } from "@/core/cache"
@@ -55,7 +55,7 @@ export function toImage(row: Media): Image {
 }
 
 /** Decode an upload. The declared type is ignored, only the content counts. */
-async function decode(data: ArrayBuffer | Uint8Array): Promise<sharp.Sharp> {
+async function decode(data: ArrayBuffer | Uint8Array): Promise<Sharp> {
   const image = sharp(data, { limitInputPixels: 50_000_000 })
   const format = await image.metadata().then(
     (metadata) => metadata.format,

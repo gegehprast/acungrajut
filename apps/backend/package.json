@@ -21,7 +21,7 @@
         "@bunkit/result": "workspace:*",
         "@bunkit/server": "workspace:*",
         "drizzle-orm": "catalog:",
-        "sharp": "^0.34.5",
+        "sharp": "^0.35.6",
         "zod": "catalog:",
         "zod-openapi": "catalog:"
     },
