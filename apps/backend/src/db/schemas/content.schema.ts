@@ -2,7 +2,6 @@ import { sql } from "drizzle-orm"
 import {
   boolean,
   check,
-  index,
   integer,
   pgTable,
   text,
@@ -44,20 +43,6 @@ export const galleryItems = pgTable("gallery_items", {
   ...timestamps({ withTimezone: true }),
 })
 
-/** Sent through the contact form */
-export const messages = pgTable(
-  "messages",
-  {
-    id: primaryId(),
-    name: text().notNull(),
-    email: text().notNull(),
-    body: text().notNull(),
-    read: boolean().notNull().default(false),
-    ...timestamps({ withTimezone: true }),
-  },
-  (t) => [index().on(t.createdAt)],
-)
-
 /** Always exactly one row, with id 1 */
 export const storeSettings = pgTable(
   "store_settings",
@@ -67,9 +52,7 @@ export const storeSettings = pgTable(
     heroTitle: text().notNull().default(""),
     heroText: text().notNull().default(""),
     metaDescription: text().notNull().default(""),
-    /** Public contact address; also receives new-order notifications */
-    email: text().notNull().default(""),
-    /** International format without +, as used by wa.me links */
+    /** Digits with the country code, as used by wa.me links */
     whatsapp: text().notNull().default(""),
     instagram: text().notNull().default(""),
     address: text().notNull().default(""),
@@ -90,6 +73,5 @@ export const bankAccounts = pgTable("bank_accounts", {
 })
 
 export type Page = typeof pages.$inferSelect
-export type Message = typeof messages.$inferSelect
 export type StoreSettings = typeof storeSettings.$inferSelect
 export type BankAccount = typeof bankAccounts.$inferSelect

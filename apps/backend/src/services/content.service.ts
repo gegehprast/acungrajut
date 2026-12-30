@@ -1,15 +1,13 @@
-import { and, asc, count, desc, eq } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 import { attempt } from "@/core/attempt"
 import { cached, invalidateCache } from "@/core/cache"
 import { NotFoundError } from "@/core/errors"
-import { publishAdminEvent } from "@/core/events"
 import { db } from "@/db/client"
 import {
   type BankAccount,
   bankAccounts,
   galleryItems,
   media,
-  messages,
   pages,
   type StoreSettings,
   slides,
@@ -181,45 +179,4 @@ export const saveSettings = (
       }
     })
     await invalidateCache()
-  })
-
-// --- Contact messages ------------------------------------------------------
-
-export const sendMessage = (input: {
-  name: string
-  email: string
-  body: string
-}) =>
-  attempt("sendMessage", async () => {
-    await db.insert(messages).values(input)
-    await publishAdminEvent({ type: "message_received", name: input.name })
-  })
-
-export const listMessages = (query: { page: number; pageSize: number }) =>
-  attempt("listMessages", async () => {
-    const [items, [totals]] = await Promise.all([
-      db
-        .select()
-        .from(messages)
-        .orderBy(desc(messages.createdAt))
-        .limit(query.pageSize)
-        .offset((query.page - 1) * query.pageSize),
-      db.select({ total: count() }).from(messages),
-    ])
-    return {
-      items,
-      total: totals?.total ?? 0,
-      page: query.page,
-      pageSize: query.pageSize,
-    }
-  })
-
-export const markMessage = (id: string, read: boolean) =>
-  attempt("markMessage", async () => {
-    await db.update(messages).set({ read }).where(eq(messages.id, id))
-  })
-
-export const deleteMessage = (id: string) =>
-  attempt("deleteMessage", async () => {
-    await db.delete(messages).where(eq(messages.id, id))
   })

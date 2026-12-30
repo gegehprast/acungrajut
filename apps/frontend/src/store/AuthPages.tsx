@@ -2,8 +2,9 @@ import { useQueryClient } from "@tanstack/react-query"
 import { type ReactNode, useState } from "react"
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router"
 import { Alert, Button, ButtonLink, Form, Input } from "@/components/ui"
+import { WhatsAppButton } from "@/components/WhatsApp"
 import { api, type Schemas, unwrap } from "@/lib/api"
-import { useSession, useTitle } from "@/lib/hooks"
+import { useSession, useStorefront, useTitle } from "@/lib/hooks"
 import { Container, PageHeader } from "./Layout"
 
 const textLink = "font-medium text-main-strong underline underline-offset-4"
@@ -47,10 +48,10 @@ export function LoginPage() {
     <AuthPage title="Masuk">
       <Form
         className="space-y-5"
-        onSubmit={async ({ email = "", password = "" }) =>
+        onSubmit={async ({ login = "", password = "" }) =>
           onSignedIn(
             await unwrap(
-              api.POST("/api/auth/login", { body: { email, password } }),
+              api.POST("/api/auth/login", { body: { login, password } }),
             ),
           )
         }
@@ -58,10 +59,10 @@ export function LoginPage() {
         {(busy) => (
           <>
             <Input
-              label="Email"
-              name="email"
-              type="email"
-              autoComplete="email"
+              label="Nomor WhatsApp"
+              name="login"
+              autoComplete="username"
+              hint="Atau alamat email, kalau akun Anda memakainya"
             />
             <Input
               label="Kata sandi"
@@ -96,11 +97,11 @@ export function RegisterPage() {
     <AuthPage title="Buat akun">
       <Form
         className="space-y-5"
-        onSubmit={async ({ name = "", email = "", password = "" }) =>
+        onSubmit={async ({ name = "", phone = "", password = "" }) =>
           onSignedIn(
             await unwrap(
               api.POST("/api/auth/register", {
-                body: { name, email, password },
+                body: { name, phone, password },
               }),
             ),
           )
@@ -110,10 +111,11 @@ export function RegisterPage() {
           <>
             <Input label="Nama" name="name" autoComplete="name" />
             <Input
-              label="Email"
-              name="email"
-              type="email"
-              autoComplete="email"
+              label="Nomor WhatsApp"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              hint="Dipakai untuk masuk dan untuk kabar pesanan"
             />
             <Input
               label="Kata sandi"
@@ -139,39 +141,21 @@ export function RegisterPage() {
 }
 
 export function ForgotPasswordPage() {
-  const [sent, setSent] = useState(false)
+  const store = useStorefront().data?.store
   return (
     <AuthPage title="Lupa kata sandi">
-      {sent ? (
-        <Alert tone="info">
-          Kalau ada akun dengan alamat ini, email berisi tautan sedang kami
-          kirim.
-        </Alert>
-      ) : (
-        <Form
-          className="space-y-5"
-          onSubmit={async ({ email = "" }) => {
-            await unwrap(
-              api.POST("/api/auth/forgot-password", { body: { email } }),
-            )
-            setSent(true)
-          }}
+      <p className="mb-5 text-lg">
+        Chat kami dari nomor WhatsApp akun Anda. Kami akan mengirim tautan untuk
+        membuat kata sandi baru.
+      </p>
+      {store?.whatsapp && (
+        <WhatsAppButton
+          phone={store.whatsapp}
+          text={`Halo ${store.storeName}, saya lupa kata sandi akun saya.`}
+          size="lg"
         >
-          {(busy) => (
-            <>
-              <p>Kami akan mengirim tautan untuk membuat kata sandi baru.</p>
-              <Input
-                label="Email"
-                name="email"
-                type="email"
-                autoComplete="email"
-              />
-              <Button type="submit" size="lg" className="w-full" busy={busy}>
-                Kirim tautan
-              </Button>
-            </>
-          )}
-        </Form>
+          Chat di WhatsApp
+        </WhatsAppButton>
       )}
     </AuthPage>
   )

@@ -1,7 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
 import { config } from "@/config"
-import { redis } from "@/core/redis"
 import { server } from "@/core/server"
 import { db } from "@/db/client"
 import { productVariants } from "@/db/schemas"
@@ -89,10 +88,14 @@ describe("sessions", () => {
 
   test("password reset works once and signs out everywhere", async () => {
     const customer = await signedIn("customer")
-    const email = "customer@test.id"
-    await customer.post("/api/auth/forgot-password", { email })
-    const raw = (await redis.send("LPOP", ["queue:email"])) as string
-    const token = /token=([\w-]+)/.exec(JSON.parse(raw).text)?.[1]
+    const { data: session } = await customer.get<{ user: { id: string } }>(
+      "/api/auth/session",
+    )
+    const path = `/api/admin/users/${session.user.id}/password-link`
+    expect((await (await signedIn("staff")).post(path)).status).toBe(403)
+    const admin = await signedIn("admin")
+    const { data } = await admin.post<{ url: string }>(path)
+    const token = /token=([\w-]+)/.exec(data.url)?.[1]
     const reset = () =>
       new Client().post("/api/auth/reset-password", {
         token,
@@ -105,17 +108,49 @@ describe("sessions", () => {
       user: null,
     })
     const login = await new Client().post("/api/auth/login", {
-      email,
+      login: "customer@test.id",
       password: "new-password-1",
     })
     expect(login.status).toBe(200)
+  })
+
+  test("customers sign in with their number, however it is written", async () => {
+    const client = new Client()
+    const account = { name: "Budi", password: "password123" }
+    const register = (phone: string) =>
+      client.post("/api/auth/register", { ...account, phone })
+    expect((await register("0812-3456-7890")).status).toBe(200)
+    expect((await register("+62 812 3456 7890")).status).toBe(409)
+    for (const login of ["081234567890", "+6281234567890", "81234567890"]) {
+      const { status } = await new Client().post("/api/auth/login", {
+        login,
+        password: "password123",
+      })
+      expect(status).toBe(200)
+    }
+
+    // The number is their only way in
+    const removed = await client.put("/api/account/profile", {
+      name: "Budi",
+      phone: "",
+    })
+    expect(removed.status).toBe(400)
+    const admin = await signedIn("admin")
+    const taken = await admin.put("/api/account/profile", {
+      name: "Admin",
+      phone: "081234567890",
+    })
+    expect(taken.status).toBe(409)
+
+    const found = await admin.get("/api/admin/users?search=0812%203456")
+    expect(found.data).toMatchObject({ total: 1 })
   })
 
   test("password guessing is limited per account", async () => {
     await signedIn("customer")
     const attempt = () =>
       new Client().post("/api/auth/login", {
-        email: "customer@test.id",
+        login: "customer@test.id",
         password: "wrong",
       })
     for (let i = 0; i < 10; i++) expect((await attempt()).status).toBe(401)
@@ -139,7 +174,7 @@ describe("sessions", () => {
     const cookieFor = async (role: "customer" | "staff") => {
       await signedIn(role)
       const { headers } = await new Client().post("/api/auth/login", {
-        email: `${role}@test.id`,
+        login: `${role}@test.id`,
         password: "password123",
       })
       return headers.getSetCookie().join("; ")

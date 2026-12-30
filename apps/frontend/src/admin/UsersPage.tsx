@@ -4,12 +4,14 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { Badge, Button, Pagination, QueryView } from "@/components/ui"
+import { Badge, Button, Modal, Pagination, QueryView } from "@/components/ui"
 import { api, type Schemas, unwrap } from "@/lib/api"
 import { formatDate, formatPrice } from "@/lib/format"
 import { showError, showToast } from "@/lib/toast"
+import { formatPhone } from "@/lib/whatsapp"
 import {
   AdminHeader,
+  CustomerMessage,
   FilterTabs,
   SearchBox,
   Table,
@@ -52,9 +54,32 @@ export function UsersPage({ me }: { me: Schemas["Me"] }) {
     onSettled: () => client.invalidateQueries({ queryKey: ["admin", "users"] }),
   })
 
+  const passwordLink = useMutation({
+    mutationFn: ({ id }: User) =>
+      unwrap(
+        api.POST("/api/admin/users/{id}/password-link", {
+          params: { path: { id } },
+        }),
+      ),
+    onError: showError,
+  })
+
   return (
     <>
       <AdminHeader title="Pengguna" />
+      {passwordLink.data && (
+        <Modal title="Kata sandi baru" onClose={passwordLink.reset}>
+          <p className="mb-5">
+            Dengan tautan ini {passwordLink.variables.name} bisa membuat kata
+            sandi baru. Berlaku sekali, selama 24 jam. Kirim hanya ke orangnya
+            sendiri.
+          </p>
+          <CustomerMessage
+            phone={passwordLink.variables.phone ?? ""}
+            text={`Halo ${passwordLink.variables.name}, buka tautan ini untuk membuat kata sandi baru. Tautan hanya bisa dipakai sekali dan berlaku selama 24 jam.\n\n${passwordLink.data.url}`}
+          />
+        </Modal>
+      )}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <FilterTabs
           value={list.filter}
@@ -69,7 +94,7 @@ export function UsersPage({ me }: { me: Schemas["Me"] }) {
         <SearchBox
           value={list.search}
           onChange={list.setSearch}
-          placeholder="Nama atau email"
+          placeholder="Nama atau WhatsApp"
         />
       </div>
       <p className="mb-5 max-w-prose text-ink-soft">
@@ -89,7 +114,7 @@ export function UsersPage({ me }: { me: Schemas["Me"] }) {
                     <span className="font-medium">{user.name}</span>{" "}
                     {user.disabled && <Badge tone="red">Nonaktif</Badge>}
                     <span className="block text-ink-soft text-sm">
-                      {user.email}
+                      {user.phone ? formatPhone(user.phone) : user.email}
                     </span>
                   </td>
                   <td className="whitespace-nowrap">
@@ -116,7 +141,15 @@ export function UsersPage({ me }: { me: Schemas["Me"] }) {
                       ))}
                     </select>
                   </td>
-                  <td className="text-right">
+                  <td className="space-x-2 whitespace-nowrap text-right">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={passwordLink.isPending}
+                      onClick={() => passwordLink.mutate(user)}
+                    >
+                      Kata sandi baru
+                    </Button>
                     {user.id !== me.id && (
                       <Button
                         variant={user.disabled ? "secondary" : "danger"}

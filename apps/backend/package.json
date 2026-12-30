@@ -21,14 +21,12 @@
         "@bunkit/result": "workspace:*",
         "@bunkit/server": "workspace:*",
         "drizzle-orm": "catalog:",
-        "nodemailer": "^7.0.11",
         "sharp": "^0.34.5",
         "zod": "catalog:",
         "zod-openapi": "catalog:"
     },
     "devDependencies": {
         "@types/bun": "catalog:",
-        "@types/nodemailer": "^7.0.4",
         "drizzle-kit": "catalog:",
         "openapi-typescript": "catalog:",
         "postgres": "catalog:"

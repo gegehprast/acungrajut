@@ -48,9 +48,6 @@ export namespace WsAdminWebSocket {
   type: "order_updated"
   orderNumber: string
 } | {
-  type: "message_received"
-  name: string
-} | {
   type: "custom_request"
   number: string
   name: string

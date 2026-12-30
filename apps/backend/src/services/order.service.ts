@@ -18,7 +18,7 @@ import { attempt } from "@/core/attempt"
 import { invalidateCache } from "@/core/cache"
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors"
 import { publishAdminEvent } from "@/core/events"
-import { likePattern } from "@/core/http"
+import { likePattern, searchPhone } from "@/core/http"
 import { db, type Transaction } from "@/db/client"
 import {
   bankAccounts,
@@ -39,7 +39,6 @@ import {
 } from "@/db/schemas"
 import { getCartView, loadCartLines } from "./cart.service"
 import { PRIVATE_DIR, storePrivateImage, toImage } from "./media.service"
-import { sendOrderEmail } from "./order-emails"
 import {
   formatRupiah,
   shippingCost,
@@ -47,6 +46,7 @@ import {
   voucherProblem,
 } from "./pricing"
 import { randomToken } from "./session.service"
+import { orderMessage } from "./whatsapp"
 
 export const PAID_STATUSES: OrderStatus[] = [
   "processing",
@@ -134,7 +134,6 @@ export const quoteCheckout = (
   })
 
 export interface CheckoutInput {
-  email: string
   recipient: string
   phone: string
   addressLine: string
@@ -316,14 +315,11 @@ export async function insertOrder(
 }
 
 export async function announceOrder(order: Order): Promise<void> {
-  await Promise.all([
-    sendOrderEmail(order, "placed"),
-    publishAdminEvent({
-      type: "order_created",
-      orderNumber: order.number,
-      total: order.total,
-    }),
-  ])
+  await publishAdminEvent({
+    type: "order_created",
+    orderNumber: order.number,
+    total: order.total,
+  })
 }
 
 // --- Reading ---------------------------------------------------------------
@@ -371,7 +367,7 @@ export function keysMatch(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right)
 }
 
-/** Allowed for the owner, for staff, and with the key from the email link */
+/** Allowed for the owner, for staff, and with the key from the link in the chat */
 async function findAccessibleOrder(
   number: string,
   user: User | null,
@@ -451,7 +447,7 @@ async function summarize(rows: Order[]) {
     number: order.number,
     status: order.status,
     recipient: order.recipient,
-    email: order.email,
+    phone: order.phone,
     total: order.total,
     itemCount: quantities.get(order.id) ?? 0,
     createdAt: order.createdAt,
@@ -473,8 +469,7 @@ export const listAdminOrders = (query: {
         or(
           ilike(orders.number, pattern),
           ilike(orders.recipient, pattern),
-          ilike(orders.email, pattern),
-          ilike(orders.phone, pattern),
+          searchPhone(orders.phone, query.search),
         ),
       )
     }
@@ -503,9 +498,11 @@ export const getAdminOrder = (number: string) =>
       where: eq(orders.number, number),
     })
     if (!order) throw new NotFoundError("Pesanan tidak ditemukan")
+    const detail = await describeOrder(order)
     return {
-      ...(await describeOrder(order)),
+      ...detail,
       nextStatuses: TRANSITIONS[order.status],
+      customerMessage: await orderMessage(order, detail.events),
     }
   })
 
@@ -526,8 +523,8 @@ interface Transition {
 async function transitionOrder(
   orderId: string,
   change: Transition,
-): Promise<{ order: Order; from: OrderStatus }> {
-  const result = await db.transaction(async (tx) => {
+): Promise<Order> {
+  const updatedOrder = await db.transaction(async (tx) => {
     const [order] = await tx
       .select()
       .from(orders)
@@ -567,15 +564,15 @@ async function transitionOrder(
       note: change.note ?? "",
       actor: change.actor,
     })
-    return { order: updated, from: order.status }
+    return updated
   })
 
   await publishAdminEvent({
     type:
       change.to === "payment_review" ? "payment_submitted" : "order_updated",
-    orderNumber: result.order.number,
+    orderNumber: updatedOrder.number,
   })
-  return result
+  return updatedOrder
 }
 
 /** Undo what the order took: stock, the voucher use and the custom quote */
@@ -633,16 +630,13 @@ export const cancelOwnOrder = (
 ) =>
   attempt("cancelOwnOrder", async () => {
     const order = await findAccessibleOrder(number, user, key)
-    const { order: cancelled } = await transitionOrder(order.id, {
+    await transitionOrder(order.id, {
       to: "cancelled",
       from: ["pending_payment"],
       actor: "Pelanggan",
       note: "Dibatalkan oleh pelanggan",
     })
-    await Promise.all([
-      sendOrderEmail(cancelled, "cancelled"),
-      invalidateCache(),
-    ])
+    await invalidateCache()
   })
 
 export const confirmReceived = (
@@ -670,7 +664,7 @@ export const updateOrderStatus = (
     })
     if (!existing) throw new NotFoundError("Pesanan tidak ditemukan")
 
-    const { order, from } = await transitionOrder(existing.id, {
+    const order = await transitionOrder(existing.id, {
       to: input.status,
       actor: staff.name,
       note: input.note,
@@ -678,17 +672,7 @@ export const updateOrderStatus = (
         input.status === "shipped" ? input.trackingNumber : undefined,
     })
 
-    if (order.status === "processing") await sendOrderEmail(order, "paid")
-    if (order.status === "shipped") await sendOrderEmail(order, "shipped")
-    if (order.status === "pending_payment" && from === "payment_review") {
-      await sendOrderEmail(order, "payment_rejected", input.note)
-    }
-    if (order.status === "cancelled") {
-      await Promise.all([
-        sendOrderEmail(order, "cancelled", input.note),
-        invalidateCache(),
-      ])
-    }
+    if (order.status === "cancelled") await invalidateCache()
   })
 
 /** Run regularly by the worker. Returns how many orders were cancelled. */
@@ -715,14 +699,7 @@ export async function cancelExpiredOrders(): Promise<number> {
         note: "Pembayaran tidak diterima tepat waktu",
       }),
     )
-    if (result.isOk()) {
-      cancelled++
-      await sendOrderEmail(
-        result.value.order,
-        "cancelled",
-        "Kami tidak menerima pembayaran Anda tepat waktu.",
-      )
-    }
+    if (result.isOk()) cancelled++
   }
   if (cancelled > 0) await invalidateCache()
   return cancelled

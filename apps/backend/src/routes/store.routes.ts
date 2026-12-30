@@ -1,22 +1,14 @@
 import { createRoute } from "@bunkit/server"
 import { z } from "zod"
-import { OkSchema, PageQuery, paginated, send, sendOk } from "@/core/http"
-import { rateLimit } from "@/middlewares/rate-limit.middleware"
+import { PageQuery, paginated, send } from "@/core/http"
 import { getProductBySlug, listProducts } from "@/services/catalog.service"
 import {
   getGallery,
   getHome,
   getPublishedPage,
   getStorefront,
-  sendMessage,
 } from "@/services/content.service"
-import {
-  Email,
-  ImageSchema,
-  PageSchema,
-  ProductCardSchema,
-  RequiredText,
-} from "./schemas"
+import { ImageSchema, PageSchema, ProductCardSchema } from "./schemas"
 
 const CategorySchema = z
   .object({
@@ -35,7 +27,6 @@ const StorefrontSchema = z.object({
     heroTitle: z.string(),
     heroText: z.string(),
     metaDescription: z.string(),
-    email: z.string(),
     whatsapp: z.string(),
     instagram: z.string(),
     address: z.string(),
@@ -127,17 +118,3 @@ createRoute("GET", "/api/pages/:slug")
   .handler(async ({ params, res }) =>
     send(res, await getPublishedPage(params.slug)),
   )
-
-createRoute("POST", "/api/contact")
-  .openapi({ operationId: "sendMessage", tags: ["Store"] })
-  .middlewares(rateLimit("contact", 5, 3600))
-  .body(
-    z.object({
-      name: RequiredText(100),
-      email: Email,
-      body: RequiredText(5000),
-    }),
-  )
-  .response(OkSchema)
-  .errors([429])
-  .handler(async ({ body, res }) => sendOk(res, await sendMessage(body)))

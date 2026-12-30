@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router"
 import { Icon } from "@/components/icons"
 import { StatusBadge } from "@/components/StatusBadge"
 import { Alert, Button, Photo, QueryView } from "@/components/ui"
+import { ShopChat } from "@/components/WhatsApp"
 import { api, type Schemas, unwrap, uploadFile } from "@/lib/api"
 import {
   formatDateTime,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/format"
 import { useTitle } from "@/lib/hooks"
 import { showError, showToast } from "@/lib/toast"
+import { formatPhone } from "@/lib/whatsapp"
 import { Container, PageHeader } from "./Layout"
 import { OrderTotals } from "./OrderTotals"
 
@@ -123,7 +125,7 @@ function OrderDetails({
           {order.status === "payment_review" && (
             <Alert tone="info">
               Terima kasih! Pembayaran Anda sedang kami periksa. Kami kabari
-              lewat email begitu sudah dikonfirmasi.
+              lewat WhatsApp begitu sudah dikonfirmasi.
             </Alert>
           )}
           {order.status === "shipped" && (
@@ -145,6 +147,10 @@ function OrderDetails({
                 Sudah saya terima
               </Button>
             </div>
+          )}
+
+          {order.status !== "cancelled" && (
+            <OrderChat order={order} orderKey={orderKey} />
           )}
 
           <section>
@@ -214,7 +220,7 @@ function OrderDetails({
               <br />
               {order.city}, {order.province} {order.postalCode}
               <br />
-              {order.phone}
+              {formatPhone(order.phone)}
             </address>
           </div>
           {order.status === "pending_payment" && (
@@ -232,6 +238,35 @@ function OrderDetails({
         </aside>
       </div>
     </>
+  )
+}
+
+const chatAbout: Partial<Record<OrderStatus, [text: string, why: string]>> = {
+  pending_payment: [
+    "saya sudah memesan",
+    "Kabari kami di WhatsApp, supaya tautan pesanan ini juga tersimpan di chat Anda.",
+  ],
+  payment_review: [
+    "saya sudah membayar pesanan",
+    "Kabari kami di WhatsApp bahwa Anda sudah membayar.",
+  ],
+}
+
+function OrderChat({ order, orderKey }: { order: Order; orderKey?: string }) {
+  const [text, why] = chatAbout[order.status] ?? [
+    "saya mau bertanya tentang pesanan",
+    "Ada pertanyaan tentang pesanan ini?",
+  ]
+  const query = orderKey ? `?key=${encodeURIComponent(orderKey)}` : ""
+  return (
+    <ShopChat
+      text={`Halo, ${text} ${order.number} (${formatPrice(order.total)}).\n\n${location.origin}/orders/${order.number}${query}`}
+      button={
+        chatAbout[order.status] ? "Kabari di WhatsApp" : "Tanya di WhatsApp"
+      }
+    >
+      {why}
+    </ShopChat>
   )
 }
 

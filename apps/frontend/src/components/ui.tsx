@@ -34,12 +34,15 @@ const buttonSizes = {
   lg: "gap-2 px-7 py-3.5 text-lg",
 }
 
-interface ButtonStyle {
+export interface ButtonStyle {
   variant?: keyof typeof buttonVariants
   size?: keyof typeof buttonSizes
 }
 
-const buttonClass = ({ variant = "primary", size = "md" }: ButtonStyle) =>
+export const buttonClass = ({
+  variant = "primary",
+  size = "md",
+}: ButtonStyle) =>
   `inline-flex items-center justify-center rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${buttonSizes[size]}`
 
 export function Button({

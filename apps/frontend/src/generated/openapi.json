@@ -62,9 +62,6 @@
                     "awaitingPayment": {
                       "type": "number"
                     },
-                    "unreadMessages": {
-                      "type": "number"
-                    },
                     "newRequests": {
                       "type": "number"
                     },
@@ -124,7 +121,6 @@
                     "toReview",
                     "toShip",
                     "awaitingPayment",
-                    "unreadMessages",
                     "newRequests",
                     "lowStock",
                     "topProducts"
@@ -3829,298 +3825,6 @@
         }
       }
     },
-    "/api/admin/messages": {
-      "get": {
-        "operationId": "adminListMessages",
-        "tags": [
-          "Admin"
-        ],
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "default": 1,
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10000
-            }
-          },
-          {
-            "in": "query",
-            "name": "pageSize",
-            "schema": {
-              "default": 20,
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100
-            }
-          },
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string",
-              "maxLength": 100
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "200 response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Message"
-                      }
-                    },
-                    "total": {
-                      "type": "number"
-                    },
-                    "page": {
-                      "type": "number"
-                    },
-                    "pageSize": {
-                      "type": "number"
-                    }
-                  },
-                  "required": [
-                    "items",
-                    "total",
-                    "page",
-                    "pageSize"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request - Invalid input or validation failed",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Validation failed",
-                  "code": "BAD_REQUEST",
-                  "details": [
-                    {
-                      "field": "email",
-                      "message": "Invalid email format"
-                    }
-                  ]
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/BadRequestErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized - Authentication required or failed",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Authentication required",
-                  "code": "UNAUTHORIZED"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error - Unexpected server error",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Internal server error",
-                  "code": "INTERNAL_ERROR",
-                  "details": "Stack trace or error details for debugging"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/InternalServerErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/messages/{id}": {
-      "put": {
-        "operationId": "adminMarkMessage",
-        "tags": [
-          "Admin"
-        ],
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "read": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "read"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "200 response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Ok"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request - Invalid input or validation failed",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Validation failed",
-                  "code": "BAD_REQUEST",
-                  "details": [
-                    {
-                      "field": "email",
-                      "message": "Invalid email format"
-                    }
-                  ]
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/BadRequestErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized - Authentication required or failed",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Authentication required",
-                  "code": "UNAUTHORIZED"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error - Unexpected server error",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Internal server error",
-                  "code": "INTERNAL_ERROR",
-                  "details": "Stack trace or error details for debugging"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/InternalServerErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "adminDeleteMessage",
-        "tags": [
-          "Admin"
-        ],
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "200 response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Ok"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized - Authentication required or failed",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Authentication required",
-                  "code": "UNAUTHORIZED"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error - Unexpected server error",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Internal server error",
-                  "code": "INTERNAL_ERROR",
-                  "details": "Stack trace or error details for debugging"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/InternalServerErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/users": {
       "get": {
         "operationId": "adminListUsers",
@@ -4401,6 +4105,94 @@
         }
       }
     },
+    "/api/admin/users/{id}/password-link": {
+      "post": {
+        "operationId": "adminCreatePasswordLink",
+        "summary": "A link with which the user can set a new password, once",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required or failed",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Authentication required",
+                  "code": "UNAUTHORIZED"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Resource not found",
+                  "code": "NOT_FOUND"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error - Unexpected server error",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Internal server error",
+                  "code": "INTERNAL_ERROR",
+                  "details": "Stack trace or error details for debugging"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/settings": {
       "get": {
         "operationId": "adminGetSettings",
@@ -4440,19 +4232,6 @@
                           "type": "string",
                           "maxLength": 300
                         },
-                        "email": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "format": "email",
-                              "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                            },
-                            {
-                              "type": "string",
-                              "const": ""
-                            }
-                          ]
-                        },
                         "whatsapp": {
                           "anyOf": [
                             {
@@ -4484,7 +4263,6 @@
                         "heroTitle",
                         "heroText",
                         "metaDescription",
-                        "email",
                         "whatsapp",
                         "instagram",
                         "address",
@@ -4597,19 +4375,6 @@
                         "type": "string",
                         "maxLength": 300
                       },
-                      "email": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "format": "email",
-                            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                          },
-                          {
-                            "type": "string",
-                            "const": ""
-                          }
-                        ]
-                      },
                       "whatsapp": {
                         "anyOf": [
                           {
@@ -4641,7 +4406,6 @@
                       "heroTitle",
                       "heroText",
                       "metaDescription",
-                      "email",
                       "whatsapp",
                       "instagram",
                       "address",
@@ -4767,9 +4531,9 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
-                  "email": {
+                  "phone": {
                     "type": "string",
-                    "maxLength": 254
+                    "pattern": "^\\+?[\\d\\s-]{8,20}$"
                   },
                   "password": {
                     "type": "string",
@@ -4779,7 +4543,7 @@
                 },
                 "required": [
                   "name",
-                  "email",
+                  "phone",
                   "password"
                 ]
               }
@@ -4894,9 +4658,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "email": {
+                  "login": {
                     "type": "string",
-                    "maxLength": 254
+                    "minLength": 1,
+                    "maxLength": 254,
+                    "description": "WhatsApp number or email"
                   },
                   "password": {
                     "type": "string",
@@ -4904,7 +4670,7 @@
                   }
                 },
                 "required": [
-                  "email",
+                  "login",
                   "password"
                 ]
               }
@@ -5086,95 +4852,6 @@
                     "user"
                   ],
                   "additionalProperties": false
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error - Unexpected server error",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Internal server error",
-                  "code": "INTERNAL_ERROR",
-                  "details": "Stack trace or error details for debugging"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/InternalServerErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/auth/forgot-password": {
-      "post": {
-        "operationId": "forgotPassword",
-        "tags": [
-          "Auth"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "email": {
-                    "type": "string",
-                    "maxLength": 254
-                  }
-                },
-                "required": [
-                  "email"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "200 response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Ok"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request - Invalid input or validation failed",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Validation failed",
-                  "code": "BAD_REQUEST",
-                  "details": [
-                    {
-                      "field": "email",
-                      "message": "Invalid email format"
-                    }
-                  ]
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/BadRequestErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "429 error",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Internal server error",
-                  "code": "INTERNAL_ERROR",
-                  "details": "Stack trace or error details for debugging"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/InternalServerErrorResponse"
                 }
               }
             }
@@ -5994,10 +5671,6 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
-                  "email": {
-                    "type": "string",
-                    "maxLength": 254
-                  },
                   "phone": {
                     "type": "string",
                     "pattern": "^\\+?[\\d\\s-]{8,20}$"
@@ -6019,7 +5692,6 @@
                 },
                 "required": [
                   "name",
-                  "email",
                   "phone",
                   "description",
                   "quantity"
@@ -6171,11 +5843,11 @@
             "in": "query",
             "name": "key",
             "schema": {
-              "description": "Access key from the emailed link, for guests",
+              "description": "Access key from the request link, for guests",
               "type": "string",
               "maxLength": 100
             },
-            "description": "Access key from the emailed link, for guests"
+            "description": "Access key from the request link, for guests"
           },
           {
             "in": "path",
@@ -6261,11 +5933,11 @@
             "in": "query",
             "name": "key",
             "schema": {
-              "description": "Access key from the emailed link, for guests",
+              "description": "Access key from the request link, for guests",
               "type": "string",
               "maxLength": 100
             },
-            "description": "Access key from the emailed link, for guests"
+            "description": "Access key from the request link, for guests"
           },
           {
             "in": "path",
@@ -6380,11 +6052,11 @@
             "in": "query",
             "name": "key",
             "schema": {
-              "description": "Access key from the emailed link, for guests",
+              "description": "Access key from the request link, for guests",
               "type": "string",
               "maxLength": 100
             },
-            "description": "Access key from the emailed link, for guests"
+            "description": "Access key from the request link, for guests"
           },
           {
             "in": "path",
@@ -6467,11 +6139,11 @@
             "in": "query",
             "name": "key",
             "schema": {
-              "description": "Access key from the emailed link, for guests",
+              "description": "Access key from the request link, for guests",
               "type": "string",
               "maxLength": 100
             },
-            "description": "Access key from the emailed link, for guests"
+            "description": "Access key from the request link, for guests"
           },
           {
             "in": "path",
@@ -6572,11 +6244,11 @@
             "in": "query",
             "name": "key",
             "schema": {
-              "description": "Access key from the emailed link, for guests",
+              "description": "Access key from the request link, for guests",
               "type": "string",
               "maxLength": 100
             },
-            "description": "Access key from the emailed link, for guests"
+            "description": "Access key from the request link, for guests"
           },
           {
             "in": "path",
@@ -6594,10 +6266,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "email": {
-                    "type": "string",
-                    "maxLength": 254
-                  },
                   "recipient": {
                     "type": "string",
                     "minLength": 1,
@@ -6642,7 +6310,6 @@
                   }
                 },
                 "required": [
-                  "email",
                   "recipient",
                   "phone",
                   "addressLine",
@@ -6898,9 +6565,88 @@
         }
       }
     },
+    "/api/admin/custom-requests/{number}": {
+      "get": {
+        "operationId": "adminGetCustomRequest",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCustomRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required or failed",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Authentication required",
+                  "code": "UNAUTHORIZED"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource does not exist",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Resource not found",
+                  "code": "NOT_FOUND"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error - Unexpected server error",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Internal server error",
+                  "code": "INTERNAL_ERROR",
+                  "details": "Stack trace or error details for debugging"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/custom-requests/{number}/quote": {
       "post": {
         "operationId": "adminQuoteCustomRequest",
+        "summary": "Offer a price, with one line per variation",
         "tags": [
           "Admin"
         ],
@@ -6926,20 +6672,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
-                  },
-                  "price": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 1000000000
-                  },
-                  "weightGrams": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 1000000
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/QuoteItem"
+                    }
                   },
                   "shopNote": {
                     "type": "string",
@@ -6947,9 +6686,7 @@
                   }
                 },
                 "required": [
-                  "title",
-                  "price",
-                  "weightGrams",
+                  "items",
                   "shopNote"
                 ]
               }
@@ -7671,10 +7408,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "email": {
-                    "type": "string",
-                    "maxLength": 254
-                  },
                   "recipient": {
                     "type": "string",
                     "minLength": 1,
@@ -7723,7 +7456,6 @@
                   }
                 },
                 "required": [
-                  "email",
                   "recipient",
                   "phone",
                   "addressLine",
@@ -8411,9 +8143,6 @@
                         "metaDescription": {
                           "type": "string"
                         },
-                        "email": {
-                          "type": "string"
-                        },
                         "whatsapp": {
                           "type": "string"
                         },
@@ -8429,7 +8158,6 @@
                         "heroTitle",
                         "heroText",
                         "metaDescription",
-                        "email",
                         "whatsapp",
                         "instagram",
                         "address"
@@ -8855,107 +8583,6 @@
         }
       }
     },
-    "/api/contact": {
-      "post": {
-        "operationId": "sendMessage",
-        "tags": [
-          "Store"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  },
-                  "email": {
-                    "type": "string",
-                    "maxLength": 254
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 5000
-                  }
-                },
-                "required": [
-                  "name",
-                  "email",
-                  "body"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "200 response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Ok"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request - Invalid input or validation failed",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Validation failed",
-                  "code": "BAD_REQUEST",
-                  "details": [
-                    {
-                      "field": "email",
-                      "message": "Invalid email format"
-                    }
-                  ]
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/BadRequestErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "429 error",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Internal server error",
-                  "code": "INTERNAL_ERROR",
-                  "details": "Stack trace or error details for debugging"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/InternalServerErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error - Unexpected server error",
-            "content": {
-              "application/json": {
-                "example": {
-                  "message": "Internal server error",
-                  "code": "INTERNAL_ERROR",
-                  "details": "Stack trace or error details for debugging"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/InternalServerErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/health": {
       "get": {
         "operationId": "healthCheck",
@@ -9049,6 +8676,37 @@
           "ordered",
           "declined",
           "cancelled"
+        ]
+      },
+      "QuoteItem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "weightGrams": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "title",
+          "quantity",
+          "price",
+          "weightGrams"
         ]
       },
       "AdminProductRow": {
@@ -9196,7 +8854,7 @@
           "recipient": {
             "type": "string"
           },
-          "email": {
+          "phone": {
             "type": "string"
           },
           "total": {
@@ -9215,7 +8873,7 @@
           "number",
           "status",
           "recipient",
-          "email",
+          "phone",
           "total",
           "itemCount",
           "createdAt"
@@ -9233,9 +8891,6 @@
           },
           "status": {
             "$ref": "#/components/schemas/OrderStatus"
-          },
-          "email": {
-            "type": "string"
           },
           "recipient": {
             "type": "string"
@@ -9402,13 +9057,16 @@
             "items": {
               "$ref": "#/components/schemas/OrderStatus"
             }
+          },
+          "customerMessage": {
+            "type": "string",
+            "description": "Text to send to the customer on WhatsApp"
           }
         },
         "required": [
           "id",
           "number",
           "status",
-          "email",
           "recipient",
           "phone",
           "addressLine",
@@ -9429,7 +9087,8 @@
           "createdAt",
           "items",
           "events",
-          "nextStatuses"
+          "nextStatuses",
+          "customerMessage"
         ],
         "additionalProperties": false
       },
@@ -9594,39 +9253,6 @@
         ],
         "additionalProperties": false
       },
-      "Message": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "email": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "read": {
-            "type": "boolean"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "email",
-          "body",
-          "read",
-          "createdAt"
-        ],
-        "additionalProperties": false
-      },
       "AdminUser": {
         "type": "object",
         "properties": {
@@ -9637,10 +9263,24 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "phone": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "role": {
             "type": "string",
@@ -9684,7 +9324,14 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "type": "string"
@@ -9725,7 +9372,7 @@
           "name": {
             "type": "string"
           },
-          "email": {
+          "phone": {
             "type": "string"
           },
           "description": {
@@ -9734,7 +9381,7 @@
           "quantity": {
             "type": "number"
           },
-          "price": {
+          "total": {
             "anyOf": [
               {
                 "type": "number"
@@ -9742,7 +9389,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Of the offer, without shipping"
           },
           "createdAt": {
             "type": "string",
@@ -9754,10 +9402,10 @@
           "number",
           "status",
           "name",
-          "email",
+          "phone",
           "description",
           "quantity",
-          "price",
+          "total",
           "createdAt"
         ],
         "additionalProperties": false
@@ -9774,9 +9422,6 @@
           "name": {
             "type": "string"
           },
-          "email": {
-            "type": "string"
-          },
           "phone": {
             "type": "string"
           },
@@ -9786,21 +9431,11 @@
           "quantity": {
             "type": "number"
           },
-          "title": {
-            "type": "string"
-          },
-          "price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "weightGrams": {
-            "type": "number"
+          "quote": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteItemOutput"
+            }
           },
           "shopNote": {
             "type": "string"
@@ -9883,13 +9518,10 @@
           "number",
           "status",
           "name",
-          "email",
           "phone",
           "description",
           "quantity",
-          "title",
-          "price",
-          "weightGrams",
+          "quote",
           "shopNote",
           "createdAt",
           "photoIds",
@@ -9920,6 +9552,132 @@
           "name",
           "description",
           "cost"
+        ],
+        "additionalProperties": false
+      },
+      "AdminCustomRequest": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CustomRequestStatus"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "quote": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteItemOutput"
+            }
+          },
+          "shopNote": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "photoIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Image"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "slug",
+                  "image"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "string"
+                  },
+                  "accessKey": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "number",
+                  "accessKey"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shippingOptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShippingOption"
+            }
+          },
+          "customerMessage": {
+            "type": "string",
+            "description": "Text to send to the customer on WhatsApp"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "name",
+          "phone",
+          "description",
+          "quantity",
+          "quote",
+          "shopNote",
+          "createdAt",
+          "photoIds",
+          "product",
+          "order",
+          "shippingOptions",
+          "customerMessage"
         ],
         "additionalProperties": false
       },
@@ -10009,9 +9767,6 @@
           },
           "status": {
             "$ref": "#/components/schemas/OrderStatus"
-          },
-          "email": {
-            "type": "string"
           },
           "recipient": {
             "type": "string"
@@ -10201,7 +9956,6 @@
           "id",
           "number",
           "status",
-          "email",
           "recipient",
           "phone",
           "addressLine",
@@ -10583,6 +10337,38 @@
         ],
         "additionalProperties": false,
         "description": "Internal Server Error Response"
+      },
+      "QuoteItemOutput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "weightGrams": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "title",
+          "quantity",
+          "price",
+          "weightGrams"
+        ],
+        "additionalProperties": false
       },
       "ErrorResponse": {
         "type": "object",

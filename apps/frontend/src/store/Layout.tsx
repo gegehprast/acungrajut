@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router"
 import { Icon } from "@/components/icons"
 import { Modal } from "@/components/ui"
 import { useCart, useSession, useStorefront } from "@/lib/hooks"
+import { formatPhone, whatsappLink } from "@/lib/whatsapp"
 import { Logo } from "./Logo"
 import { WaveLower, WaveUpper } from "./Waves"
 
@@ -261,11 +262,11 @@ function Footer() {
 
 export function ContactLinks({
   className = "",
-  withForm = true,
+  withPage = true,
 }: {
   className?: string
-  /** Also link to the contact form */
-  withForm?: boolean
+  /** Also link to the contact page */
+  withPage?: boolean
 }) {
   const store = useStorefront().data?.store
   if (!store) return null
@@ -273,8 +274,8 @@ export function ContactLinks({
     <ul className="space-y-2">
       {store.whatsapp && (
         <li>
-          <a className={className} href={`https://wa.me/${store.whatsapp}`}>
-            WhatsApp
+          <a className={className} href={whatsappLink(store.whatsapp)}>
+            WhatsApp {formatPhone(store.whatsapp)}
           </a>
         </li>
       )}
@@ -288,17 +289,10 @@ export function ContactLinks({
           </a>
         </li>
       )}
-      {store.email && (
-        <li>
-          <a className={className} href={`mailto:${store.email}`}>
-            {store.email}
-          </a>
-        </li>
-      )}
-      {withForm && (
+      {withPage && (
         <li>
           <Link className={className} to="/contact">
-            Kirim pesan
+            Halaman kontak
           </Link>
         </li>
       )}

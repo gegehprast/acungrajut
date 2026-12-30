@@ -27,7 +27,7 @@ export class AuthRequiredError extends AppError {
 }
 
 export class InvalidCredentialsError extends AppError {
-  public constructor(message = "Email atau kata sandi salah") {
+  public constructor(message = "Nomor WhatsApp atau kata sandi salah") {
     super(message, ERROR_CODES.INVALID_CREDENTIALS, 401)
   }
 }

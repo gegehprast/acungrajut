@@ -4,11 +4,11 @@ import { Icon, type IconName } from "@/components/icons"
 import { ErrorMessage, Loading } from "@/components/ui"
 import type { Schemas } from "@/lib/api"
 import { useLogout, useSession, useTitle } from "@/lib/hooks"
+import { formatPhone } from "@/lib/whatsapp"
 import { CategoriesPage } from "./CategoriesPage"
 import { CustomRequestPage, CustomRequestsPage } from "./CustomRequests"
 import { DashboardPage } from "./DashboardPage"
 import { MediaPage } from "./MediaPage"
-import { MessagesPage } from "./MessagesPage"
 import { OrderPage } from "./OrderPage"
 import { OrdersPage } from "./OrdersPage"
 import { PageEditor, PagesPage } from "./PagesPage"
@@ -47,7 +47,6 @@ const groups: Array<{ title: string; items: NavItem[] }> = [
       { to: "/admin/photos", label: "Banner & galeri", icon: "image" },
       { to: "/admin/pages", label: "Halaman", icon: "page" },
       { to: "/admin/media", label: "Foto", icon: "image" },
-      { to: "/admin/messages", label: "Pesan", icon: "mail" },
     ],
   },
   {
@@ -97,7 +96,6 @@ function Panel({ user }: { user: Schemas["Me"] }) {
           <Route path="pages" element={<PagesPage />} />
           <Route path="pages/:id" element={<PageEditor />} />
           <Route path="media" element={<MediaPage />} />
-          <Route path="messages" element={<MessagesPage />} />
           {isAdmin && (
             <>
               <Route path="users" element={<UsersPage me={user} />} />
@@ -165,7 +163,7 @@ function Sidebar({ user }: { user: Schemas["Me"] }) {
         })}
         <div className="border-secondary border-t-2 pt-4">
           <p className="mb-1 truncate px-3 text-ink-soft text-sm">
-            {user.email}
+            {user.email ?? formatPhone(user.phone)}
           </p>
           <Link to="/" className={link}>
             <Icon name="external" />

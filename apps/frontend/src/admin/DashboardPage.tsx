@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router"
-import { Badge, QueryView } from "@/components/ui"
+import { Alert, Badge, QueryView } from "@/components/ui"
 import { api, unwrap } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
+import { useStorefront } from "@/lib/hooks"
 import { AdminHeader, Card } from "./parts"
 import { SalesChart } from "./SalesChart"
 
 export function DashboardPage() {
+  const store = useStorefront().data?.store
   const dashboard = useQuery({
     queryKey: ["admin", "dashboard"],
     queryFn: () => unwrap(api.GET("/api/admin/dashboard")),
@@ -37,15 +39,22 @@ export function DashboardPage() {
               count: data.newRequests,
               label: "Permintaan custom baru",
             },
-            {
-              to: "/admin/messages",
-              count: data.unreadMessages,
-              label: "Pesan belum dibaca",
-            },
           ]
           return (
             <div className="space-y-6">
-              <ul className="grid grid-cols-2 gap-4 xl:grid-cols-5">
+              {store && !store.whatsapp && (
+                <Alert>
+                  Nomor WhatsApp toko belum diisi, jadi pelanggan belum bisa
+                  menghubungi Anda.{" "}
+                  <Link
+                    to="/admin/settings"
+                    className="font-semibold underline underline-offset-4"
+                  >
+                    Isi di Pengaturan
+                  </Link>
+                </Alert>
+              )}
+              <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4">
                 {tasks.map(({ to, count, label }) => (
                   <li key={to}>
                     <Link

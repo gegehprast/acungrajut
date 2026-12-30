@@ -9,6 +9,7 @@ import {
   type OrderStatus,
   statusLabels,
 } from "@/lib/format"
+import { formatPhone } from "@/lib/whatsapp"
 import {
   AdminHeader,
   FilterTabs,
@@ -50,7 +51,7 @@ export function OrdersPage() {
         <SearchBox
           value={list.search}
           onChange={list.setSearch}
-          placeholder="Nomor, nama, email, telepon"
+          placeholder="Nomor pesanan, nama, WhatsApp"
         />
       </div>
       <QueryView query={orders}>
@@ -80,7 +81,7 @@ export function OrdersPage() {
                   <td>
                     {order.recipient}
                     <span className="block text-ink-soft text-sm">
-                      {order.email}
+                      {formatPhone(order.phone)}
                     </span>
                   </td>
                   <td className="whitespace-nowrap">

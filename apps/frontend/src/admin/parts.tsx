@@ -1,7 +1,8 @@
 import { type ReactNode, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 import { Icon } from "@/components/icons"
-import { Button } from "@/components/ui"
+import { Button, Textarea } from "@/components/ui"
+import { WhatsAppButton } from "@/components/WhatsApp"
 import { showError, showToast } from "@/lib/toast"
 
 export function AdminHeader({
@@ -199,3 +200,45 @@ export const toNumber = (value: string | undefined) =>
   Math.round(Number(value) || 0)
 export const toOptionalNumber = (value: string | undefined) =>
   value?.trim() ? Math.round(Number(value) || 0) : null
+
+/** A ready-written message that staff can adjust and send on WhatsApp */
+export function CustomerMessage({
+  phone,
+  text: initial,
+}: {
+  /** Empty when the number isn't known */
+  phone: string
+  text: string
+}) {
+  const [text, setText] = useState(initial)
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      showToast("Pesan sudah disalin")
+    } catch {
+      showToast("Browser ini tidak bisa menyalin", "error")
+    }
+  }
+
+  return (
+    <div>
+      <Textarea
+        label="Pesan"
+        rows={10}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <div className="mt-4 flex flex-wrap gap-3">
+        {phone && (
+          <WhatsAppButton phone={phone} text={text}>
+            Kirim lewat WhatsApp
+          </WhatsAppButton>
+        )}
+        <Button variant="secondary" onClick={copy}>
+          Salin
+        </Button>
+      </div>
+    </div>
+  )
+}

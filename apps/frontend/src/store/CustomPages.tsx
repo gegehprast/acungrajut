@@ -14,10 +14,12 @@ import {
   QueryView,
   Textarea,
 } from "@/components/ui"
+import { ShopChat } from "@/components/WhatsApp"
 import { api, type Schemas, unwrap, uploadFile } from "@/lib/api"
 import { formatDateTime, formatPrice } from "@/lib/format"
 import { useSession, useTitle } from "@/lib/hooks"
 import { showError, showToast } from "@/lib/toast"
+import { formatPhone } from "@/lib/whatsapp"
 import {
   DeliveryFields,
   deliveryValues,
@@ -70,7 +72,7 @@ export function CustomPage() {
           <h2 className="mb-3 font-semibold text-xl">Cara kerjanya</h2>
           <ol className="list-decimal space-y-2.5 pl-5">
             <li>Anda mengirim permintaan. Belum ada yang perlu dibayar.</li>
-            <li>Kami mengirim penawaran harga lewat email.</li>
+            <li>Kami mengirim penawaran harga lewat WhatsApp.</li>
             <li>Kalau cocok, Anda menyetujui dan membayar.</li>
             <li>Kami mulai merajut, lalu mengirimkannya.</li>
           </ol>
@@ -91,7 +93,6 @@ function RequestForm({ product }: { product?: Schemas["ProductDetail"] }) {
       api.POST("/api/custom-requests", {
         body: {
           name: values.name ?? "",
-          email: values.email ?? "",
           phone: values.phone ?? "",
           description: values.description ?? "",
           quantity: Math.round(Number(values.quantity)) || 0,
@@ -167,17 +168,10 @@ function RequestForm({ product }: { product?: Schemas["ProductDetail"] }) {
               name="phone"
               type="tel"
               autoComplete="tel"
-              defaultValue={user?.phone}
+              defaultValue={formatPhone(user?.phone ?? "")}
+              hint="Penawaran harga kami kirim ke sini"
             />
           </div>
-          <Input
-            label="Email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            defaultValue={user?.email}
-            hint="Penawaran harga kami kirim ke sini"
-          />
           <Button type="submit" size="lg" busy={busy}>
             {busy ? "Mengirim..." : "Kirim permintaan"}
           </Button>
@@ -329,10 +323,19 @@ function RequestDetails({
     <div className="space-y-12">
       {status === "new" && (
         <Alert tone="info" className="text-lg">
-          Terima kasih! Permintaan Anda sudah kami terima. Kami akan mengirimkan
-          penawaran harga ke {request.email}. Simpan tautan halaman ini untuk
-          melihatnya lagi.
+          Terima kasih! Permintaan Anda sudah kami terima. Penawaran harganya
+          kami kirim ke WhatsApp {formatPhone(request.phone)}.
         </Alert>
+      )}
+      {open && (
+        <ShopChat
+          text={`Halo, ${status === "new" ? "saya mengirim" : "saya mau bertanya tentang"} permintaan custom ${request.number}:\n\n${request.description.slice(0, 500)}\n\n${location.origin}/custom/${request.number}${keyQuery(accessKey)}`}
+          button={status === "new" ? "Kabari di WhatsApp" : "Tanya di WhatsApp"}
+        >
+          {status === "new"
+            ? "Kabari kami di WhatsApp, supaya tautan halaman ini juga tersimpan di chat Anda."
+            : "Ada yang ingin ditanyakan atau diubah dulu?"}
+        </ShopChat>
       )}
       {status === "declined" && (
         <Alert>
@@ -355,7 +358,7 @@ function RequestDetails({
         </div>
       )}
 
-      {status === "quoted" && request.price !== null && (
+      {status === "quoted" && request.quote.length > 0 && (
         <Quote request={request} accessKey={accessKey} onError={refresh} />
       )}
 
@@ -475,11 +478,13 @@ function Quote({
   const navigate = useNavigate()
   const client = useQueryClient()
   const [methodId, setMethodId] = useState<string>()
-  const { shippingOptions, quantity } = request
-  const price = request.price ?? 0
+  const { shippingOptions, quote } = request
   const method =
     shippingOptions.find(({ id }) => id === methodId) ?? shippingOptions[0]
-  const subtotal = price * quantity
+  const subtotal = quote.reduce(
+    (sum, { price, quantity }) => sum + price * quantity,
+    0,
+  )
   const total = subtotal + (method?.cost ?? 0)
 
   async function submit(values: Record<string, string>) {
@@ -513,13 +518,18 @@ function Quote({
     <>
       <section className="rounded-xl border-4 border-secondary p-6 shadow-item">
         <p className="text-ink-soft">Penawaran kami</p>
-        <h2 className="mt-1 font-semibold text-3xl">{request.title}</h2>
-        <p className="mt-2 text-2xl">
-          {formatPrice(price)}
-          {quantity > 1 && (
-            <span className="text-ink-soft text-lg"> per buah</span>
-          )}
-        </p>
+        <ul className="mt-1 space-y-4">
+          {quote.map(({ title, quantity, price }, index) => (
+            // Two lines may well be equal
+            <li key={index}>
+              <h2 className="font-semibold text-2xl">{title}</h2>
+              <p className="text-xl">
+                {quantity > 1 && `${quantity} × `}
+                {formatPrice(price)}
+              </p>
+            </li>
+          ))}
+        </ul>
         {request.shopNote && (
           <p className="mt-4 max-w-prose whitespace-pre-line">
             {request.shopNote}
@@ -545,9 +555,13 @@ function Quote({
             </div>
             <aside className="h-fit rounded-xl bg-blush p-6 lg:sticky lg:top-6">
               <h2 className="mb-4 font-semibold text-2xl">Pesanan Anda</h2>
-              <p>
-                {request.title}, {quantity} × {formatPrice(price)}
-              </p>
+              <ul className="space-y-2">
+                {quote.map(({ title, quantity, price }, index) => (
+                  <li key={index}>
+                    {title}, {quantity} × {formatPrice(price)}
+                  </li>
+                ))}
+              </ul>
               <OrderTotals
                 subtotal={subtotal}
                 shippingCost={method?.cost ?? 0}

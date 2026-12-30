@@ -295,38 +295,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["adminListMessages"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/messages/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["adminMarkMessage"];
-        post?: never;
-        delete: operations["adminDeleteMessage"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/users": {
         parameters: {
             query?: never;
@@ -353,6 +321,23 @@ export interface paths {
         get?: never;
         put: operations["adminUpdateUser"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{id}/password-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A link with which the user can set a new password, once */
+        post: operations["adminCreatePasswordLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -434,22 +419,6 @@ export interface paths {
         get: operations["getSession"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/forgot-password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["forgotPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -651,6 +620,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/custom-requests/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminGetCustomRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/custom-requests/{number}/quote": {
         parameters: {
             query?: never;
@@ -660,6 +645,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Offer a price, with one line per variation */
         post: operations["adminQuoteCustomRequest"];
         delete?: never;
         options?: never;
@@ -943,22 +929,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/contact": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["sendMessage"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -1000,6 +970,12 @@ export interface components {
         OrderStatus: "pending_payment" | "payment_review" | "processing" | "shipped" | "completed" | "cancelled";
         /** @enum {string} */
         CustomRequestStatus: "new" | "quoted" | "ordered" | "declined" | "cancelled";
+        QuoteItem: {
+            title: string;
+            quantity: number;
+            price: number;
+            weightGrams: number;
+        };
         AdminProductRow: {
             id: string;
             slug: string;
@@ -1036,7 +1012,7 @@ export interface components {
             number: string;
             status: components["schemas"]["OrderStatus"];
             recipient: string;
-            email: string;
+            phone: string;
             total: number;
             itemCount: number;
             /** Format: date-time */
@@ -1046,7 +1022,6 @@ export interface components {
             id: string;
             number: string;
             status: components["schemas"]["OrderStatus"];
-            email: string;
             recipient: string;
             phone: string;
             addressLine: string;
@@ -1085,6 +1060,8 @@ export interface components {
                 actor: string;
             }[];
             nextStatuses: components["schemas"]["OrderStatus"][];
+            /** @description Text to send to the customer on WhatsApp */
+            customerMessage: string;
         };
         Voucher: {
             id: string;
@@ -1120,20 +1097,11 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        Message: {
-            id: string;
-            name: string;
-            email: string;
-            body: string;
-            read: boolean;
-            /** Format: date-time */
-            createdAt: string;
-        };
         AdminUser: {
             id: string;
             name: string;
-            email: string;
-            phone: string;
+            email: string | null;
+            phone: string | null;
             /** @enum {string} */
             role: "customer" | "staff" | "admin";
             disabled: boolean;
@@ -1144,7 +1112,7 @@ export interface components {
         };
         Me: {
             id: string;
-            email: string;
+            email: string | null;
             name: string;
             phone: string;
             /** @enum {string} */
@@ -1155,10 +1123,11 @@ export interface components {
             number: string;
             status: components["schemas"]["CustomRequestStatus"];
             name: string;
-            email: string;
+            phone: string;
             description: string;
             quantity: number;
-            price: number | null;
+            /** @description Of the offer, without shipping */
+            total: number | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -1166,13 +1135,10 @@ export interface components {
             number: string;
             status: components["schemas"]["CustomRequestStatus"];
             name: string;
-            email: string;
             phone: string;
             description: string;
             quantity: number;
-            title: string;
-            price: number | null;
-            weightGrams: number;
+            quote: components["schemas"]["QuoteItemOutput"][];
             shopNote: string;
             /** Format: date-time */
             createdAt: string;
@@ -1194,6 +1160,31 @@ export interface components {
             description: string;
             cost: number;
         };
+        AdminCustomRequest: {
+            number: string;
+            status: components["schemas"]["CustomRequestStatus"];
+            name: string;
+            phone: string;
+            description: string;
+            quantity: number;
+            quote: components["schemas"]["QuoteItemOutput"][];
+            shopNote: string;
+            /** Format: date-time */
+            createdAt: string;
+            photoIds: string[];
+            product: {
+                name: string;
+                slug: string;
+                image: components["schemas"]["Image"] | null;
+            } | null;
+            order: {
+                number: string;
+                accessKey: string;
+            } | null;
+            shippingOptions: components["schemas"]["ShippingOption"][];
+            /** @description Text to send to the customer on WhatsApp */
+            customerMessage: string;
+        };
         Cart: {
             items: {
                 variantId: string;
@@ -1214,7 +1205,6 @@ export interface components {
             id: string;
             number: string;
             status: components["schemas"]["OrderStatus"];
-            email: string;
             recipient: string;
             phone: string;
             addressLine: string;
@@ -1351,6 +1341,12 @@ export interface components {
             /** @description Internal error details (for debugging) */
             details?: string;
         };
+        QuoteItemOutput: {
+            title: string;
+            quantity: number;
+            price: number;
+            weightGrams: number;
+        };
         ErrorResponse: {
             /** @description Error message */
             message: string;
@@ -1401,7 +1397,6 @@ export interface operations {
                         toReview: number;
                         toShip: number;
                         awaitingPayment: number;
-                        unreadMessages: number;
                         newRequests: number;
                         lowStock: {
                             productId: string;
@@ -3887,220 +3882,6 @@ export interface operations {
             };
         };
     };
-    adminListMessages: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                search?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 200 response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["Message"][];
-                        total: number;
-                        page: number;
-                        pageSize: number;
-                    };
-                };
-            };
-            /** @description Bad Request - Invalid input or validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Validation failed",
-                     *       "code": "BAD_REQUEST",
-                     *       "details": [
-                     *         {
-                     *           "field": "email",
-                     *           "message": "Invalid email format"
-                     *         }
-                     *       ]
-                     *     }
-                     */
-                    "application/json": components["schemas"]["BadRequestErrorResponse"];
-                };
-            };
-            /** @description Unauthorized - Authentication required or failed */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Authentication required",
-                     *       "code": "UNAUTHORIZED"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["UnauthorizedErrorResponse"];
-                };
-            };
-            /** @description Internal Server Error - Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Internal server error",
-                     *       "code": "INTERNAL_ERROR",
-                     *       "details": "Stack trace or error details for debugging"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["InternalServerErrorResponse"];
-                };
-            };
-        };
-    };
-    adminMarkMessage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    read: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description 200 response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ok"];
-                };
-            };
-            /** @description Bad Request - Invalid input or validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Validation failed",
-                     *       "code": "BAD_REQUEST",
-                     *       "details": [
-                     *         {
-                     *           "field": "email",
-                     *           "message": "Invalid email format"
-                     *         }
-                     *       ]
-                     *     }
-                     */
-                    "application/json": components["schemas"]["BadRequestErrorResponse"];
-                };
-            };
-            /** @description Unauthorized - Authentication required or failed */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Authentication required",
-                     *       "code": "UNAUTHORIZED"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["UnauthorizedErrorResponse"];
-                };
-            };
-            /** @description Internal Server Error - Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Internal server error",
-                     *       "code": "INTERNAL_ERROR",
-                     *       "details": "Stack trace or error details for debugging"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["InternalServerErrorResponse"];
-                };
-            };
-        };
-    };
-    adminDeleteMessage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 200 response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ok"];
-                };
-            };
-            /** @description Unauthorized - Authentication required or failed */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Authentication required",
-                     *       "code": "UNAUTHORIZED"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["UnauthorizedErrorResponse"];
-                };
-            };
-            /** @description Internal Server Error - Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Internal server error",
-                     *       "code": "INTERNAL_ERROR",
-                     *       "details": "Stack trace or error details for debugging"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["InternalServerErrorResponse"];
-                };
-            };
-        };
-    };
     adminListUsers: {
         parameters: {
             query?: {
@@ -4296,6 +4077,76 @@ export interface operations {
             };
         };
     };
+    adminCreatePasswordLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 200 response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
+            /** @description Unauthorized - Authentication required or failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Authentication required",
+                     *       "code": "UNAUTHORIZED"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["UnauthorizedErrorResponse"];
+                };
+            };
+            /** @description Not Found - Resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Resource not found",
+                     *       "code": "NOT_FOUND"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["NotFoundErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error - Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Internal server error",
+                     *       "code": "INTERNAL_ERROR",
+                     *       "details": "Stack trace or error details for debugging"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InternalServerErrorResponse"];
+                };
+            };
+        };
+    };
     adminGetSettings: {
         parameters: {
             query?: never;
@@ -4317,7 +4168,6 @@ export interface operations {
                             heroTitle: string;
                             heroText: string;
                             metaDescription: string;
-                            email: string | "";
                             whatsapp: string | "";
                             instagram: string;
                             address: string;
@@ -4380,7 +4230,6 @@ export interface operations {
                         heroTitle: string;
                         heroText: string;
                         metaDescription: string;
-                        email: string | "";
                         whatsapp: string | "";
                         instagram: string;
                         address: string;
@@ -4469,7 +4318,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    email: string;
+                    phone: string;
                     password: string;
                 };
             };
@@ -4567,7 +4416,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    email: string;
+                    /** @description WhatsApp number or email */
+                    login: string;
                     password: string;
                 };
             };
@@ -4710,85 +4560,6 @@ export interface operations {
                     "application/json": {
                         user: components["schemas"]["Me"] | null;
                     };
-                };
-            };
-            /** @description Internal Server Error - Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Internal server error",
-                     *       "code": "INTERNAL_ERROR",
-                     *       "details": "Stack trace or error details for debugging"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["InternalServerErrorResponse"];
-                };
-            };
-        };
-    };
-    forgotPassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    email: string;
-                };
-            };
-        };
-        responses: {
-            /** @description 200 response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ok"];
-                };
-            };
-            /** @description Bad Request - Invalid input or validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Validation failed",
-                     *       "code": "BAD_REQUEST",
-                     *       "details": [
-                     *         {
-                     *           "field": "email",
-                     *           "message": "Invalid email format"
-                     *         }
-                     *       ]
-                     *     }
-                     */
-                    "application/json": components["schemas"]["BadRequestErrorResponse"];
-                };
-            };
-            /** @description 429 error */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Internal server error",
-                     *       "code": "INTERNAL_ERROR",
-                     *       "details": "Stack trace or error details for debugging"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["InternalServerErrorResponse"];
                 };
             };
             /** @description Internal Server Error - Unexpected server error */
@@ -5414,7 +5185,6 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    email: string;
                     phone: string;
                     description: string;
                     quantity: number;
@@ -5493,7 +5263,7 @@ export interface operations {
     getCustomRequest: {
         parameters: {
             query?: {
-                /** @description Access key from the emailed link, for guests */
+                /** @description Access key from the request link, for guests */
                 key?: string;
             };
             header?: never;
@@ -5570,7 +5340,7 @@ export interface operations {
     addCustomRequestPhoto: {
         parameters: {
             query?: {
-                /** @description Access key from the emailed link, for guests */
+                /** @description Access key from the request link, for guests */
                 key?: string;
             };
             header?: never;
@@ -5679,7 +5449,7 @@ export interface operations {
     getCustomRequestPhoto: {
         parameters: {
             query?: {
-                /** @description Access key from the emailed link, for guests */
+                /** @description Access key from the request link, for guests */
                 key?: string;
             };
             header?: never;
@@ -5748,7 +5518,7 @@ export interface operations {
     cancelCustomRequest: {
         parameters: {
             query?: {
-                /** @description Access key from the emailed link, for guests */
+                /** @description Access key from the request link, for guests */
                 key?: string;
             };
             header?: never;
@@ -5841,7 +5611,7 @@ export interface operations {
     orderCustomRequest: {
         parameters: {
             query?: {
-                /** @description Access key from the emailed link, for guests */
+                /** @description Access key from the request link, for guests */
                 key?: string;
             };
             header?: never;
@@ -5853,7 +5623,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    email: string;
                     recipient: string;
                     phone: string;
                     addressLine: string;
@@ -6048,6 +5817,74 @@ export interface operations {
             };
         };
     };
+    adminGetCustomRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 200 response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCustomRequest"];
+                };
+            };
+            /** @description Unauthorized - Authentication required or failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Authentication required",
+                     *       "code": "UNAUTHORIZED"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["UnauthorizedErrorResponse"];
+                };
+            };
+            /** @description Not Found - Resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Resource not found",
+                     *       "code": "NOT_FOUND"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["NotFoundErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error - Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Internal server error",
+                     *       "code": "INTERNAL_ERROR",
+                     *       "details": "Stack trace or error details for debugging"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InternalServerErrorResponse"];
+                };
+            };
+        };
+    };
     adminQuoteCustomRequest: {
         parameters: {
             query?: never;
@@ -6060,9 +5897,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    title: string;
-                    price: number;
-                    weightGrams: number;
+                    items: components["schemas"]["QuoteItem"][];
                     shopNote: string;
                 };
             };
@@ -6670,7 +6505,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    email: string;
                     recipient: string;
                     phone: string;
                     addressLine: string;
@@ -7281,7 +7115,6 @@ export interface operations {
                             heroTitle: string;
                             heroText: string;
                             metaDescription: string;
-                            email: string;
                             whatsapp: string;
                             instagram: string;
                             address: string;
@@ -7546,87 +7379,6 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["NotFoundErrorResponse"];
-                };
-            };
-            /** @description Internal Server Error - Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Internal server error",
-                     *       "code": "INTERNAL_ERROR",
-                     *       "details": "Stack trace or error details for debugging"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["InternalServerErrorResponse"];
-                };
-            };
-        };
-    };
-    sendMessage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    name: string;
-                    email: string;
-                    body: string;
-                };
-            };
-        };
-        responses: {
-            /** @description 200 response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ok"];
-                };
-            };
-            /** @description Bad Request - Invalid input or validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Validation failed",
-                     *       "code": "BAD_REQUEST",
-                     *       "details": [
-                     *         {
-                     *           "field": "email",
-                     *           "message": "Invalid email format"
-                     *         }
-                     *       ]
-                     *     }
-                     */
-                    "application/json": components["schemas"]["BadRequestErrorResponse"];
-                };
-            };
-            /** @description 429 error */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Internal server error",
-                     *       "code": "INTERNAL_ERROR",
-                     *       "details": "Stack trace or error details for debugging"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["InternalServerErrorResponse"];
                 };
             };
             /** @description Internal Server Error - Unexpected server error */

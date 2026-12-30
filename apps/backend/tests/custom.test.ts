@@ -1,4 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test"
+import { sql } from "drizzle-orm"
+import { db } from "@/db/client"
 import {
   Client,
   createShipping,
@@ -28,7 +30,6 @@ async function request(extra = {}) {
   const guest = new Client()
   const { data, status } = await guest.post<Created>("/api/custom-requests", {
     name: "Budi",
-    email: "budi@example.com",
     phone: "081234567890",
     description: "Topi rajut biru, ukuran kepala 56 cm",
     quantity: 2,
@@ -40,9 +41,9 @@ async function request(extra = {}) {
 }
 
 const quote = {
-  title: "Topi rajut biru",
-  price: 120_000,
-  weightGrams: 600,
+  items: [
+    { title: "Topi rajut biru", quantity: 2, price: 120_000, weightGrams: 600 },
+  ],
   shopNote: "Selesai dalam 7 hari",
 }
 
@@ -63,9 +64,15 @@ describe("custom requests", () => {
 
     expect((await quoteFor(staff, number)).status).toBe(200)
     const quoted = await guest.get(base + key)
+    expect(quoted.data).not.toHaveProperty("customerMessage")
+    const { data: admin } = await staff.get<{ customerMessage: string }>(
+      `/api/admin/custom-requests/${number}`,
+    )
+    expect(admin.customerMessage).toContain("2 x Rp120.000")
+    expect(admin.customerMessage).toContain(`/custom/${number}${key}`)
     expect(quoted.data).toMatchObject({
       status: "quoted",
-      price: 120_000,
+      quote: quote.items,
       shippingOptions: [{ cost: 25_000 }],
     })
 
@@ -85,11 +92,58 @@ describe("custom requests", () => {
     })
   })
 
+  test("several variations become one order", async () => {
+    const staff = await signedIn("staff")
+    const { guest, base, key, number } = await request()
+    const items = [
+      { title: "Tanpa mawar", quantity: 1, price: 250_000, weightGrams: 400 },
+      { title: "Warna oranye", quantity: 2, price: 265_000, weightGrams: 450 },
+    ]
+    expect(
+      (await quoteFor(staff, number, { items: [], shopNote: "" })).status,
+    ).toBe(400)
+    await quoteFor(staff, number, { items, shopNote: "" })
+    const [stored] = await db.execute<{ type: string }>(
+      sql`select jsonb_typeof(quote) as type from custom_requests`,
+    )
+    expect(stored?.type).toBe("array")
+    const { data: admin } = await staff.get<{ customerMessage: string }>(
+      `/api/admin/custom-requests/${number}`,
+    )
+    expect(admin.customerMessage).toContain("*Tanpa mawar*\n1 x Rp250.000")
+    expect(admin.customerMessage).toContain("*Warna oranye*\n2 x Rp265.000")
+    expect(admin.customerMessage).toContain("Total Rp780.000")
+    expect((await staff.get("/api/admin/custom-requests")).data).toMatchObject({
+      items: [{ total: 780_000 }],
+    })
+
+    // 1300 g are 2 kg: 15.000 + 10.000
+    const { data, status } = await guest.post<Created>(`${base}/order${key}`, {
+      ...customerDetails,
+      shippingMethodId,
+      expectedTotal: 780_000 + 25_000,
+    })
+    expect(status).toBe(200)
+    const order = await guest.get(
+      `/api/orders/${data.number}?key=${data.accessKey}`,
+    )
+    expect(order.data).toMatchObject({
+      total: 805_000,
+      items: [
+        { productName: "Tanpa mawar", quantity: 1, price: 250_000 },
+        { productName: "Warna oranye", quantity: 2, price: 265_000 },
+      ],
+    })
+  })
+
   test("a changed quote is not accepted unseen", async () => {
     const staff = await signedIn("staff")
     const { guest, base, key, number } = await request()
     await quoteFor(staff, number)
-    await quoteFor(staff, number, { ...quote, price: 150_000 })
+    await quoteFor(staff, number, {
+      ...quote,
+      items: quote.items.map((item) => ({ ...item, price: 150_000 })),
+    })
     const { status } = await guest.post(`${base}/order${key}`, {
       ...customerDetails,
       shippingMethodId,

@@ -17,6 +17,7 @@ import { api, type Schemas, unwrap } from "@/lib/api"
 import { formatDate, formatPrice } from "@/lib/format"
 import { useLogout, useSession, useTitle } from "@/lib/hooks"
 import { showError, showToast } from "@/lib/toast"
+import { formatPhone } from "@/lib/whatsapp"
 import { Container, PageHeader } from "./Layout"
 
 export const useAddresses = (enabled: boolean) =>
@@ -173,7 +174,7 @@ function Addresses() {
                   {address.isDefault && <Badge tone="pink">Utama</Badge>}
                 </p>
                 <p className="mt-1 text-ink-soft">
-                  {address.recipient}, {address.phone}
+                  {address.recipient}, {formatPhone(address.phone)}
                   <br />
                   {address.line}
                   <br />
@@ -269,11 +270,11 @@ function AddressForm({
               defaultValue={address?.recipient}
             />
             <Input
-              label="Nomor telepon"
+              label="Nomor WhatsApp"
               name="phone"
               type="tel"
               autoComplete="tel"
-              defaultValue={address?.phone}
+              defaultValue={formatPhone(address?.phone ?? "")}
             />
             <Textarea
               label="Alamat lengkap"
@@ -339,7 +340,9 @@ function Profile({ user }: { user: Schemas["Me"] }) {
         >
           {(busy) => (
             <>
-              <Input label="Email" value={user.email} disabled readOnly />
+              {user.email && (
+                <Input label="Email" value={user.email} disabled readOnly />
+              )}
               <Input
                 label="Nama"
                 name="name"
@@ -347,11 +350,12 @@ function Profile({ user }: { user: Schemas["Me"] }) {
                 defaultValue={user.name}
               />
               <Input
-                label="Nomor telepon"
+                label="Nomor WhatsApp"
                 name="phone"
                 type="tel"
                 autoComplete="tel"
-                defaultValue={user.phone}
+                defaultValue={formatPhone(user.phone)}
+                hint="Dipakai untuk masuk dan untuk kabar pesanan"
               />
               <Button type="submit" busy={busy}>
                 Simpan data

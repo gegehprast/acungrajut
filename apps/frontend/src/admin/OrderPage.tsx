@@ -19,8 +19,9 @@ import {
   statusLabels,
 } from "@/lib/format"
 import { showToast } from "@/lib/toast"
+import { formatPhone, whatsappLink } from "@/lib/whatsapp"
 import { OrderTotals } from "@/store/OrderTotals"
-import { AdminHeader, Card } from "./parts"
+import { AdminHeader, Card, CustomerMessage } from "./parts"
 
 type Order = Schemas["AdminOrder"]
 
@@ -103,6 +104,15 @@ function OrderDetails({ order }: { order: Order }) {
           </Card>
         )}
 
+        <Card title="Kabari pelanggan">
+          <CustomerMessage
+            // Starts again with the text for the new status
+            key={order.customerMessage}
+            phone={order.phone}
+            text={order.customerMessage}
+          />
+        </Card>
+
         {order.hasPaymentProof && (
           <Card title="Bukti pembayaran">
             <a href={proof} target="_blank" rel="noreferrer">
@@ -175,13 +185,14 @@ function OrderDetails({ order }: { order: Order }) {
           <p className="font-medium">{order.recipient}</p>
           <p>
             <a
-              href={`mailto:${order.email}`}
+              href={whatsappLink(order.phone)}
+              target="_blank"
+              rel="noreferrer"
               className="text-main-strong hover:underline"
             >
-              {order.email}
+              {formatPhone(order.phone)}
             </a>
           </p>
-          <p>{order.phone}</p>
           <address className="mt-4 text-ink-soft not-italic">
             {order.addressLine}
             <br />
@@ -256,7 +267,7 @@ function ActionForm({
           },
         }),
       )
-      showToast("Pesanan sudah diperbarui")
+      showToast("Pesanan sudah diperbarui. Jangan lupa kabari pelanggan.")
       onClose()
     } finally {
       client.invalidateQueries({ queryKey: ["admin"] })
@@ -279,7 +290,7 @@ function ActionForm({
               <Input
                 label="Nomor resi"
                 name="trackingNumber"
-                hint="Dikirim ke pelanggan lewat email"
+                hint="Ikut ditulis di pesan untuk pelanggan"
               />
             )}
             <Textarea
@@ -288,7 +299,7 @@ function ActionForm({
               rows={3}
               hint={
                 customerSeesNote
-                  ? "Dikirim ke pelanggan lewat email"
+                  ? "Ikut ditulis di pesan untuk pelanggan"
                   : "Terlihat oleh pelanggan di halaman pesanan"
               }
             />

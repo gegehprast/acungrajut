@@ -22,7 +22,6 @@ import {
   changePassword,
   login,
   register,
-  requestPasswordReset,
   resetPassword,
 } from "@/services/auth.service"
 import { mergeGuestCart } from "@/services/cart.service"
@@ -33,7 +32,7 @@ import {
   getSessionUser,
   sessionCookieOptions,
 } from "@/services/session.service"
-import { Email, Phone, RequiredText } from "./schemas"
+import { Phone, RequiredText } from "./schemas"
 
 const Password = z
   .string()
@@ -43,7 +42,7 @@ const Password = z
 const MeSchema = z
   .object({
     id: z.string(),
-    email: z.string(),
+    email: z.string().nullable(),
     name: z.string(),
     phone: z.string(),
     role: z.enum(["customer", "staff", "admin"]),
@@ -53,13 +52,13 @@ const MeSchema = z
 const SessionSchema = z.object({ user: MeSchema.nullable() })
 
 function toMe({ id, email, name, phone, role }: User) {
-  return { id, email, name, phone, role }
+  return { id, email, name, phone: phone ?? "", role }
 }
 
 createRoute("POST", "/api/auth/register")
   .openapi({ operationId: "register", tags: ["Auth"] })
   .middlewares(rateLimit("register", 10, 3600))
-  .body(z.object({ name: RequiredText(100), email: Email, password: Password }))
+  .body(z.object({ name: RequiredText(100), phone: Phone, password: Password }))
   .response(SessionSchema)
   .errors([409, 429])
   .handler(async ({ req, body, res }) => {
@@ -76,11 +75,18 @@ createRoute("POST", "/api/auth/register")
 createRoute("POST", "/api/auth/login")
   .openapi({ operationId: "login", tags: ["Auth"] })
   .middlewares(rateLimit("login", 30, 900))
-  .body(z.object({ email: Email, password: z.string().max(128) }))
+  .body(
+    z.object({
+      login: RequiredText(254).meta({
+        description: "WhatsApp number or email",
+      }),
+      password: z.string().max(128),
+    }),
+  )
   .response(SessionSchema)
   .errors([401, 429])
   .handler(async ({ req, body, res }) => {
-    const result = await login(body.email, body.password)
+    const result = await login(body.login, body.password)
     if (result.isErr()) return errorResponse(result.error)
     const token = await createSession(result.value.id)
     await mergeGuestCart(req, result.value.id)
@@ -108,17 +114,6 @@ createRoute("GET", "/api/auth/session")
   .handler(async ({ req, res }) => {
     const user = await getSessionUser(req)
     return res.ok({ user: user && toMe(user) })
-  })
-
-createRoute("POST", "/api/auth/forgot-password")
-  .openapi({ operationId: "forgotPassword", tags: ["Auth"] })
-  .middlewares(rateLimit("forgot-password", 5, 3600))
-  .body(z.object({ email: Email }))
-  .response(OkSchema)
-  .errors([429])
-  .handler(async ({ body, res }) => {
-    const result = await requestPasswordReset(body.email)
-    return sendOk(res, result)
   })
 
 createRoute("POST", "/api/auth/reset-password")

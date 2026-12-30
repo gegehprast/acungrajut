@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Button, Form, Input, QueryView, Textarea } from "@/components/ui"
 import { api, unwrap } from "@/lib/api"
 import { showToast } from "@/lib/toast"
+import { formatPhone } from "@/lib/whatsapp"
 import { AdminHeader, Card, toNumber } from "./parts"
 
 const useSettings = () =>
@@ -41,7 +42,6 @@ function SettingsForm({ data }: { data: Settings }) {
             heroTitle: text("settings.heroTitle"),
             heroText: text("settings.heroText"),
             metaDescription: text("settings.metaDescription"),
-            email: text("settings.email"),
             whatsapp: text("settings.whatsapp"),
             instagram: text("settings.instagram"),
             address: text("settings.address"),
@@ -101,19 +101,12 @@ function SettingsForm({ data }: { data: Settings }) {
 
           <Card title="Kontak" className="space-y-5">
             <Input
-              label="Email"
-              name="settings.email"
-              type="email"
-              defaultValue={settings.email}
-              hint="Tampil di toko. Pesanan dan permintaan baru juga dikabarkan ke sini."
-            />
-            <Input
               label="WhatsApp"
               name="settings.whatsapp"
               type="tel"
-              placeholder="62812..."
-              defaultValue={settings.whatsapp}
-              hint="Dengan kode negara"
+              placeholder="0812..."
+              defaultValue={formatPhone(settings.whatsapp)}
+              hint="Pelanggan mengirim pesanan, permintaan, dan pertanyaan ke nomor ini"
             />
             <Input
               label="Instagram"

@@ -30,7 +30,7 @@ export async function startServer() {
 export async function resetData() {
   await db.execute(sql`
     truncate users, categories, products, media, carts, orders, vouchers,
-      shipping_methods, pages, messages, store_settings, bank_accounts cascade
+      shipping_methods, pages, store_settings, bank_accounts cascade
   `)
   await redis.send("FLUSHDB", [])
 }
@@ -96,7 +96,7 @@ export async function signedIn(role: UserRole, email = `${role}@test.id`) {
   })
   const client = new Client()
   const { status } = await client.post("/api/auth/login", {
-    email,
+    login: email,
     password: "password123",
   })
   if (status !== 200) throw new Error(`Login returned ${status}`)
@@ -153,7 +153,6 @@ export async function stockOf(variantId: string): Promise<number> {
 }
 
 export const customerDetails = {
-  email: "Budi@Example.com",
   recipient: "Budi",
   phone: "0812 3456 7890",
   addressLine: "Jl. Merdeka 1",

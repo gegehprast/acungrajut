@@ -5,22 +5,24 @@ import {
   ConflictError,
   InvalidCredentialsError,
   InvalidTokenError,
+  NotFoundError,
   RateLimitError,
 } from "@/core/errors"
-import { enqueueEmail } from "@/core/queue"
 import { redis } from "@/core/redis"
 import { db } from "@/db/client"
 import { users } from "@/db/schemas"
 import { hitRateLimit } from "@/middlewares/rate-limit.middleware"
+import { normalizePhone } from "./phone"
 import { destroyAllSessions, hashToken, randomToken } from "./session.service"
 
-const RESET_TTL_SECONDS = 3600
+// Long enough for a chat message to be read
+const RESET_TTL_SECONDS = 86400
 
 // Verified when the account doesn't exist, so timing doesn't reveal that
 const dummyHash = Bun.password.hash(randomToken())
 
 export const register = (input: {
-  email: string
+  phone: string
   password: string
   name: string
 }) =>
@@ -28,27 +30,38 @@ export const register = (input: {
     const [user] = await db
       .insert(users)
       .values({
-        email: input.email,
+        phone: input.phone,
         name: input.name,
         passwordHash: await Bun.password.hash(input.password),
       })
-      .onConflictDoNothing({ target: users.email })
+      .onConflictDoNothing({ target: users.phone })
       .returning()
     if (!user) {
-      throw new ConflictError("Sudah ada akun dengan email ini")
+      throw new ConflictError("Sudah ada akun dengan nomor ini")
     }
     return user
   })
 
-export const login = (email: string, password: string) =>
+/** One spelling for every way to write the same number or email address */
+const normalizeLogin = (login: string) =>
+  login.includes("@") ? login.trim().toLowerCase() : normalizePhone(login)
+
+export async function findUserByLogin(login: string) {
+  const value = normalizeLogin(login)
+  if (!value) return undefined
+  return db.query.users.findFirst({
+    where: eq(value.includes("@") ? users.email : users.phone, value),
+  })
+}
+
+export const login = (name: string, password: string) =>
   attempt("login", async () => {
     // Per account, on top of the per-IP limit on the route
-    const retryAfter = await hitRateLimit(`login-account:${email}`, 10, 900)
+    const limit = `login-account:${normalizeLogin(name)}`
+    const retryAfter = await hitRateLimit(limit, 10, 900)
     if (retryAfter !== null) throw new RateLimitError(retryAfter)
 
-    const user = await db.query.users.findFirst({
-      where: eq(users.email, email),
-    })
+    const user = await findUserByLogin(name)
     const valid = await Bun.password.verify(
       password,
       user?.passwordHash ?? (await dummyHash),
@@ -57,17 +70,15 @@ export const login = (email: string, password: string) =>
     if (user.disabled) {
       throw new InvalidCredentialsError("Akun ini dinonaktifkan")
     }
-    await redis.del(`ratelimit:login-account:${email}`)
+    await redis.del(`ratelimit:${limit}`)
     return user
   })
 
-/** Succeeds even for unknown addresses, to not reveal who has an account */
-export const requestPasswordReset = (email: string) =>
-  attempt("requestPasswordReset", async () => {
-    const user = await db.query.users.findFirst({
-      where: eq(users.email, email),
-    })
-    if (!user || user.disabled) return
+/** A link that sets a new password once, for an admin to send to the user */
+export const createPasswordLink = (userId: string) =>
+  attempt("createPasswordLink", async () => {
+    const user = await db.query.users.findFirst({ where: eq(users.id, userId) })
+    if (!user) throw new NotFoundError("Pengguna tidak ditemukan")
     const token = randomToken()
     await redis.set(
       `password-reset:${hashToken(token)}`,
@@ -75,17 +86,7 @@ export const requestPasswordReset = (email: string) =>
       "EX",
       RESET_TTL_SECONDS,
     )
-    await enqueueEmail({
-      to: user.email,
-      subject: "Atur ulang kata sandi Acung Rajut",
-      text: `Halo ${user.name},
-
-Buka tautan ini untuk membuat kata sandi baru. Tautan hanya bisa dipakai sekali dan berlaku selama satu jam.
-
-${config.APP_URL}/reset-password?token=${token}
-
-If you did not ask for this, you can ignore this email.`,
-    })
+    return { url: `${config.APP_URL}/reset-password?token=${token}` }
   })
 
 export const resetPassword = (token: string, password: string) =>

@@ -98,11 +98,10 @@ export const orders = pgTable(
   {
     id: primaryId(),
     number: text().notNull().unique(),
-    /** Lets a guest open the order from the emailed link */
+    /** Lets a guest open the order from the link in the chat */
     accessKey: text().notNull(),
     userId: foreignId("user_id", () => users.id, { onDelete: "set null" }),
     status: orderStatus().notNull().default("pending_payment"),
-    email: text().notNull(),
     recipient: text().notNull(),
     phone: text().notNull(),
     addressLine: text().notNull(),

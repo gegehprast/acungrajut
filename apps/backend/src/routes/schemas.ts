@@ -1,20 +1,16 @@
 import { z } from "zod"
 import { DateTime } from "@/core/http"
 import { orderStatus } from "@/db/schemas"
+import { normalizePhone } from "@/services/phone"
 
 /** Schemas used by more than one route file */
 
-export const Email = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(254)
-  .pipe(z.email("Masukkan alamat email yang benar"))
-
+/** A WhatsApp number, stored as digits with the country code */
 export const Phone = z
   .string()
   .trim()
-  .regex(/^\+?[\d\s-]{8,20}$/, "Masukkan nomor telepon yang benar")
+  .regex(/^\+?[\d\s-]{8,20}$/, "Masukkan nomor WhatsApp yang benar")
+  .overwrite(normalizePhone)
 
 const requiredText = (max: number) =>
   z.string().trim().min(1, "Wajib diisi").max(max)
@@ -25,7 +21,6 @@ export const Rupiah = z.number().int().min(0).max(1_000_000_000)
 
 /** What every checkout needs, for the cart and for custom work */
 export const CheckoutBodySchema = z.object({
-  email: Email,
   recipient: RequiredText(100),
   phone: Phone,
   addressLine: RequiredText(300),
@@ -86,7 +81,7 @@ export const OrderSummarySchema = z
     number: z.string(),
     status: OrderStatusSchema,
     recipient: z.string(),
-    email: z.string(),
+    phone: z.string(),
     total: z.number(),
     itemCount: z.number(),
     createdAt: DateTime,
@@ -98,7 +93,6 @@ export const OrderBaseSchema = z.object({
   id: z.string(),
   number: z.string(),
   status: OrderStatusSchema,
-  email: z.string(),
   recipient: z.string(),
   phone: z.string(),
   addressLine: z.string(),

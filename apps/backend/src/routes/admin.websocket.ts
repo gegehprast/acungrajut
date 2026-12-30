@@ -6,7 +6,7 @@ import { getUserBySessionToken } from "@/services/session.service"
 
 export const ADMIN_TOPIC = "admin"
 
-/** Tells open admin panels about new orders, payments and messages */
+/** Tells open admin panels about new orders, payments and requests */
 createWebSocketRoute("/ws/admin")
   .serverMessages(
     z.union([

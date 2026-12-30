@@ -1,12 +1,9 @@
 import path from "node:path"
 import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm"
-import { config } from "@/config"
 import { attempt } from "@/core/attempt"
 import { ConflictError, NotFoundError } from "@/core/errors"
 import { publishAdminEvent } from "@/core/events"
-import { likePattern } from "@/core/http"
-import { logger } from "@/core/logger"
-import { enqueueEmail } from "@/core/queue"
+import { likePattern, searchPhone } from "@/core/http"
 import { db, type Transaction } from "@/db/client"
 import {
   type CustomRequest,
@@ -17,9 +14,9 @@ import {
   orders,
   productImages,
   products,
+  type QuoteItem,
   type User,
 } from "@/db/schemas"
-import { getStoreSettings } from "./content.service"
 import { PRIVATE_DIR, storePrivateImage, toImage } from "./media.service"
 import {
   announceOrder,
@@ -30,57 +27,11 @@ import {
   keysMatch,
   listActiveShippingMethods,
 } from "./order.service"
-import { formatRupiah, shippingCost } from "./pricing"
+import { shippingCost } from "./pricing"
 import { randomToken } from "./session.service"
+import { requestMessage } from "./whatsapp"
 
 const MAX_PHOTOS = 6
-
-// --- Emails ----------------------------------------------------------------
-
-/** Never throws: the request itself is already saved */
-async function sendRequestEmail(
-  request: CustomRequest,
-  kind: "received" | "quoted" | "declined",
-): Promise<void> {
-  try {
-    const link = `${config.APP_URL}/custom/${request.number}?key=${request.accessKey}`
-    const note = request.shopNote ? `\n\n${request.shopNote}` : ""
-    const price = formatRupiah(request.price ?? 0)
-    const content = {
-      received: {
-        subject: `Permintaan custom ${request.number} kami terima`,
-        body: "Terima kasih! Permintaan Anda sudah kami terima. Kami akan mempelajarinya dan mengirimkan penawaran harga lewat email.",
-      },
-      quoted: {
-        subject: `Penawaran untuk permintaan ${request.number}`,
-        body: `Kami bisa membuatkannya untuk Anda:\n\n  ${request.title}\n  ${request.quantity} x ${price}, belum termasuk ongkos kirim${note}\n\nBuka halaman permintaan Anda untuk menyetujui harga ini dan memesan.`,
-      },
-      declined: {
-        subject: `Tentang permintaan ${request.number}`,
-        body: `Mohon maaf, kami belum bisa mengerjakan permintaan Anda.${note}`,
-      },
-    }[kind]
-    const settings = await getStoreSettings()
-    await enqueueEmail({
-      to: request.email,
-      subject: content.subject,
-      text: `Halo ${request.name},\n\n${content.body}\n\nLihat permintaan Anda: ${link}\n\n${settings.storeName}`,
-    })
-    if (kind === "received" && settings.email) {
-      await enqueueEmail({
-        to: settings.email,
-        subject: `Permintaan custom baru dari ${request.name}`,
-        text: `${request.description}\n\nJumlah: ${request.quantity}\n\n${config.APP_URL}/admin/custom/${request.number}`,
-      })
-    }
-  } catch (error) {
-    logger.error("Could not prepare custom request email", {
-      request: request.number,
-      kind,
-      error,
-    })
-  }
-}
 
 // --- Customer --------------------------------------------------------------
 
@@ -88,7 +39,6 @@ export const createCustomRequest = (
   user: User | null,
   input: {
     name: string
-    email: string
     phone: string
     description: string
     quantity: number
@@ -116,18 +66,15 @@ export const createCustomRequest = (
       })
       .returning()
     if (!request) throw new Error("Insert returned no row")
-    await Promise.all([
-      sendRequestEmail(request, "received"),
-      publishAdminEvent({
-        type: "custom_request",
-        number: request.number,
-        name: request.name,
-      }),
-    ])
+    await publishAdminEvent({
+      type: "custom_request",
+      number: request.number,
+      name: request.name,
+    })
     return { number: request.number, accessKey: request.accessKey }
   })
 
-/** Allowed for the owner, for staff, and with the key from the email link */
+/** Allowed for the owner, for staff, and with the key from the link in the chat */
 async function findAccessible(
   number: string,
   user: User | null,
@@ -172,13 +119,10 @@ async function describe(request: CustomRequest) {
     number: request.number,
     status: request.status,
     name: request.name,
-    email: request.email,
     phone: request.phone,
     description: request.description,
     quantity: request.quantity,
-    title: request.title,
-    price: request.price,
-    weightGrams: request.weightGrams,
+    quote: request.quote,
     shopNote: request.shopNote,
     createdAt: request.createdAt,
     photoIds: photos.map(({ id }) => id),
@@ -190,6 +134,17 @@ async function describe(request: CustomRequest) {
   }
 }
 
+const quoteTotal = (quote: QuoteItem[]) =>
+  quote.reduce((sum, item) => sum + item.price * item.quantity, 0)
+
+const quoteWeight = (quote: QuoteItem[]) =>
+  quote.reduce((sum, item) => sum + item.weightGrams * item.quantity, 0)
+
+const summarize = (request: CustomRequest) => ({
+  ...request,
+  total: request.quote.length > 0 ? quoteTotal(request.quote) : null,
+})
+
 async function shippingOptionsFor(request: CustomRequest) {
   if (request.status !== "quoted") return []
   const methods = await listActiveShippingMethods()
@@ -197,7 +152,7 @@ async function shippingOptionsFor(request: CustomRequest) {
     id: method.id,
     name: method.name,
     description: method.description,
-    cost: shippingCost(method, request.weightGrams * request.quantity),
+    cost: shippingCost(method, quoteWeight(request.quote)),
   }))
 }
 
@@ -216,14 +171,15 @@ export const getCustomRequest = (
   })
 
 export const listUserRequests = (userId: string) =>
-  attempt("listUserRequests", async () =>
-    db
+  attempt("listUserRequests", async () => {
+    const rows = await db
       .select()
       .from(customRequests)
       .where(eq(customRequests.userId, userId))
       .orderBy(desc(customRequests.createdAt))
-      .limit(200),
-  )
+      .limit(200)
+    return rows.map(summarize)
+  })
 
 export const addRequestPhoto = (
   number: string,
@@ -330,7 +286,8 @@ export const orderCustomRequest = (
     const order = await db.transaction(async (tx) => {
       const request = await lock(tx, id)
       requireStatus(request, ["quoted"])
-      if (request.price === null) throw new Error("A quote has no price")
+      const { quote } = request
+      if (quote.length === 0) throw new Error("A quote has no lines")
       const method = await findShippingMethod(tx, shippingMethodId)
       const { product } = await describe(request)
 
@@ -338,25 +295,20 @@ export const orderCustomRequest = (
         contact,
         user,
         shippingMethod: method.name,
-        shippingCost: shippingCost(
-          method,
-          request.weightGrams * request.quantity,
-        ),
-        subtotal: request.price * request.quantity,
+        shippingCost: shippingCost(method, quoteWeight(quote)),
+        subtotal: quoteTotal(quote),
         discount: 0,
         expectedTotal,
-        items: [
-          {
-            productId: request.productId,
-            productName: request.title,
-            productSlug: product?.slug ?? "",
-            variantName: "Custom",
-            sku: request.number,
-            imageId: product?.image?.id,
-            price: request.price,
-            quantity: request.quantity,
-          },
-        ],
+        items: quote.map(({ title, price, quantity }) => ({
+          productId: request.productId,
+          productName: title,
+          productSlug: product?.slug ?? "",
+          variantName: "Custom",
+          sku: request.number,
+          imageId: product?.image?.id,
+          price,
+          quantity,
+        })),
       })
       await tx
         .update(customRequests)
@@ -384,8 +336,7 @@ export const listCustomRequests = (query: {
         ? or(
             ilike(customRequests.number, pattern),
             ilike(customRequests.name, pattern),
-            ilike(customRequests.email, pattern),
-            ilike(customRequests.phone, pattern),
+            searchPhone(customRequests.phone, query.search ?? ""),
             ilike(customRequests.description, pattern),
           )
         : undefined,
@@ -405,30 +356,35 @@ export const listCustomRequests = (query: {
       db.select({ total: count() }).from(customRequests).where(where),
     ])
     return {
-      items,
+      items: items.map(summarize),
       total: totals?.total ?? 0,
       page: query.page,
       pageSize: query.pageSize,
     }
   })
 
+export const getAdminCustomRequest = (number: string, staff: User) =>
+  attempt("getAdminCustomRequest", async () => {
+    const request = await findAccessible(number, staff)
+    const [detail, customerMessage] = await Promise.all([
+      describe(request),
+      requestMessage(request),
+    ])
+    return { ...detail, shippingOptions: [], customerMessage }
+  })
+
 export const quoteCustomRequest = (
   number: string,
   staff: User,
-  input: {
-    title: string
-    price: number
-    weightGrams: number
-    shopNote: string
-  },
+  input: { items: QuoteItem[]; shopNote: string },
 ) =>
   attempt("quoteCustomRequest", async () => {
     const { id } = await findAccessible(number, staff)
-    const request = await changeRequest(id, ["new", "quoted", "declined"], {
-      ...input,
+    await changeRequest(id, ["new", "quoted", "declined"], {
       status: "quoted",
+      quote: input.items,
+      shopNote: input.shopNote,
     })
-    await sendRequestEmail(request, "quoted")
   })
 
 export const declineCustomRequest = (
@@ -438,9 +394,8 @@ export const declineCustomRequest = (
 ) =>
   attempt("declineCustomRequest", async () => {
     const { id } = await findAccessible(number, staff)
-    const request = await changeRequest(id, ["new", "quoted"], {
+    await changeRequest(id, ["new", "quoted"], {
       status: "declined",
       shopNote,
     })
-    await sendRequestEmail(request, "declined")
   })

@@ -22,6 +22,7 @@ import {
   cancelCustomRequest,
   createCustomRequest,
   declineCustomRequest,
+  getAdminCustomRequest,
   getCustomRequest,
   getRequestPhotoPath,
   listCustomRequests,
@@ -32,7 +33,6 @@ import {
 import { getSessionUser } from "@/services/session.service"
 import {
   CheckoutBodySchema,
-  Email,
   ImageSchema,
   Phone,
   RequiredText,
@@ -46,7 +46,7 @@ const StatusSchema = z
 
 const KeyQuery = z.object({
   key: z.string().max(100).optional().meta({
-    description: "Access key from the emailed link, for guests",
+    description: "Access key from the request link, for guests",
   }),
 })
 
@@ -58,13 +58,47 @@ const SummarySchema = z
     number: z.string(),
     status: StatusSchema,
     name: z.string(),
-    email: z.string(),
+    phone: z.string(),
     description: z.string(),
     quantity: z.number(),
-    price: z.number().nullable(),
+    total: z
+      .number()
+      .nullable()
+      .meta({ description: "Of the offer, without shipping" }),
     createdAt: DateTime,
   })
   .meta({ id: "CustomRequestSummary" })
+
+const QuoteItemSchema = z
+  .object({
+    title: RequiredText(200),
+    quantity: z.number().int().min(1, "Minimal 1").max(1000),
+    price: Rupiah.min(1, "Isi harganya"),
+    weightGrams: z.number().int().min(0).max(1_000_000),
+  })
+  .meta({ id: "QuoteItem" })
+
+const RequestSchema = z.object({
+  number: z.string(),
+  status: StatusSchema,
+  name: z.string(),
+  phone: z.string(),
+  description: z.string(),
+  quantity: z.number(),
+  quote: z.array(QuoteItemSchema),
+  shopNote: z.string(),
+  createdAt: DateTime,
+  photoIds: z.array(z.string()),
+  product: z
+    .object({
+      name: z.string(),
+      slug: z.string(),
+      image: ImageSchema.nullable(),
+    })
+    .nullable(),
+  order: NumberAndKey.nullable(),
+  shippingOptions: z.array(ShippingOptionSchema),
+})
 
 createRoute("POST", "/api/custom-requests")
   .openapi({ operationId: "createCustomRequest", tags: ["Custom"] })
@@ -72,7 +106,6 @@ createRoute("POST", "/api/custom-requests")
   .body(
     z.object({
       name: RequiredText(100),
-      email: Email,
       phone: Phone,
       description: RequiredText(5000),
       quantity: z.number().int().min(1, "Minimal 1").max(1000),
@@ -97,34 +130,7 @@ createRoute("GET", "/api/custom-requests")
 createRoute("GET", "/api/custom-requests/:number")
   .openapi({ operationId: "getCustomRequest", tags: ["Custom"] })
   .query(KeyQuery)
-  .response(
-    z
-      .object({
-        number: z.string(),
-        status: StatusSchema,
-        name: z.string(),
-        email: z.string(),
-        phone: z.string(),
-        description: z.string(),
-        quantity: z.number(),
-        title: z.string(),
-        price: z.number().nullable(),
-        weightGrams: z.number(),
-        shopNote: z.string(),
-        createdAt: DateTime,
-        photoIds: z.array(z.string()),
-        product: z
-          .object({
-            name: z.string(),
-            slug: z.string(),
-            image: ImageSchema.nullable(),
-          })
-          .nullable(),
-        order: NumberAndKey.nullable(),
-        shippingOptions: z.array(ShippingOptionSchema),
-      })
-      .meta({ id: "CustomRequest" }),
-  )
+  .response(RequestSchema.meta({ id: "CustomRequest" }))
   .errors([404])
   .handler(async ({ req, params, query, res }) => {
     const user = await getSessionUser(req)
@@ -212,15 +218,33 @@ createRoute("GET", "/api/admin/custom-requests")
   .response(paginated(SummarySchema))
   .handler(async ({ query, res }) => send(res, await listCustomRequests(query)))
 
+createRoute("GET", "/api/admin/custom-requests/:number")
+  .openapi({ operationId: "adminGetCustomRequest", tags: ["Admin"] })
+  .security(SESSION_AUTH)
+  .middlewares(requireStaff())
+  .response(
+    RequestSchema.extend({
+      customerMessage: z.string().meta({
+        description: "Text to send to the customer on WhatsApp",
+      }),
+    }).meta({ id: "AdminCustomRequest" }),
+  )
+  .errors([404])
+  .handler(async ({ ctx, params, res }) =>
+    send(res, await getAdminCustomRequest(params.number, currentUser(ctx))),
+  )
+
 createRoute("POST", "/api/admin/custom-requests/:number/quote")
-  .openapi({ operationId: "adminQuoteCustomRequest", tags: ["Admin"] })
+  .openapi({
+    operationId: "adminQuoteCustomRequest",
+    summary: "Offer a price, with one line per variation",
+    tags: ["Admin"],
+  })
   .security(SESSION_AUTH)
   .middlewares(requireStaff())
   .body(
     z.object({
-      title: RequiredText(200),
-      price: Rupiah.min(1, "Isi harganya"),
-      weightGrams: z.number().int().min(0).max(1_000_000),
+      items: z.array(QuoteItemSchema).min(1).max(20),
       shopNote: z.string().trim().max(2000),
     }),
   )

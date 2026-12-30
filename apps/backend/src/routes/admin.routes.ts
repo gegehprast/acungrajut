@@ -27,6 +27,7 @@ import {
   saveShippingMethod,
   saveVoucher,
 } from "@/services/admin.service"
+import { createPasswordLink } from "@/services/auth.service"
 import {
   deleteCategory,
   deleteProduct,
@@ -36,12 +37,9 @@ import {
   saveProduct,
 } from "@/services/catalog.service"
 import {
-  deleteMessage,
   deletePage,
   getAdminSettings,
-  listMessages,
   listPages,
-  markMessage,
   replaceGallery,
   replaceSlides,
   savePage,
@@ -93,7 +91,6 @@ createRoute("GET", "/api/admin/dashboard")
       toReview: z.number(),
       toShip: z.number(),
       awaitingPayment: z.number(),
-      unreadMessages: z.number(),
       newRequests: z.number(),
       lowStock: z.array(
         z.object({
@@ -286,6 +283,9 @@ createRoute("GET", "/api/admin/orders/:number")
     OrderBaseSchema.extend({
       events: z.array(OrderEventSchema.extend({ actor: z.string() })),
       nextStatuses: z.array(OrderStatusSchema),
+      customerMessage: z.string().meta({
+        description: "Text to send to the customer on WhatsApp",
+      }),
     }).meta({ id: "AdminOrder" }),
   )
   .errors([404])
@@ -600,46 +600,6 @@ createRoute("DELETE", "/api/admin/pages/:id")
   .response(OkSchema)
   .handler(async ({ params, res }) => sendOk(res, await deletePage(params.id)))
 
-createRoute("GET", "/api/admin/messages")
-  .openapi({ operationId: "adminListMessages", tags: ["Admin"] })
-  .security(SESSION_AUTH)
-  .middlewares(requireStaff())
-  .query(PageQuery)
-  .response(
-    paginated(
-      z
-        .object({
-          id: z.string(),
-          name: z.string(),
-          email: z.string(),
-          body: z.string(),
-          read: z.boolean(),
-          createdAt: DateTime,
-        })
-        .meta({ id: "Message" }),
-    ),
-  )
-  .handler(async ({ query, res }) => send(res, await listMessages(query)))
-
-createRoute("PUT", "/api/admin/messages/:id")
-  .openapi({ operationId: "adminMarkMessage", tags: ["Admin"] })
-  .security(SESSION_AUTH)
-  .middlewares(requireStaff(), validId())
-  .body(z.object({ read: z.boolean() }))
-  .response(OkSchema)
-  .handler(async ({ params, body, res }) =>
-    sendOk(res, await markMessage(params.id, body.read)),
-  )
-
-createRoute("DELETE", "/api/admin/messages/:id")
-  .openapi({ operationId: "adminDeleteMessage", tags: ["Admin"] })
-  .security(SESSION_AUTH)
-  .middlewares(requireStaff(), validId())
-  .response(OkSchema)
-  .handler(async ({ params, res }) =>
-    sendOk(res, await deleteMessage(params.id)),
-  )
-
 // --- Admins only: users and settings ----------------------------------------
 
 const RoleSchema = z.enum(userRole.enumValues)
@@ -655,8 +615,8 @@ createRoute("GET", "/api/admin/users")
         .object({
           id: z.string(),
           name: z.string(),
-          email: z.string(),
-          phone: z.string(),
+          email: z.string().nullable(),
+          phone: z.string().nullable(),
           role: RoleSchema,
           disabled: z.boolean(),
           createdAt: DateTime,
@@ -679,15 +639,26 @@ createRoute("PUT", "/api/admin/users/:id")
     sendOk(res, await updateUserAccess(currentUser(ctx).id, params.id, body)),
   )
 
+createRoute("POST", "/api/admin/users/:id/password-link")
+  .openapi({
+    operationId: "adminCreatePasswordLink",
+    summary: "A link with which the user can set a new password, once",
+    tags: ["Admin"],
+  })
+  .security(SESSION_AUTH)
+  .middlewares(requireAdmin(), validId())
+  .response(z.object({ url: z.string() }))
+  .errors([404])
+  .handler(async ({ params, res }) =>
+    send(res, await createPasswordLink(params.id)),
+  )
+
 const SettingsSchema = z.object({
   storeName: RequiredText(100),
   heroTitle: optionalText(120),
   heroText: optionalText(300),
   metaDescription: optionalText(300),
-  email: z.email().or(z.literal("")),
-  whatsapp: Phone.overwrite((phone) => phone.replace(/\D/g, "")).or(
-    z.literal(""),
-  ),
+  whatsapp: Phone.or(z.literal("")),
   instagram: z
     .string()
     .trim()

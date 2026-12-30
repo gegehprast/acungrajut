@@ -1,7 +1,17 @@
-import { and, count, desc, eq, ilike, ne, or, sql } from "drizzle-orm"
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  isNotNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm"
 import { attempt } from "@/core/attempt"
-import { ConflictError, NotFoundError } from "@/core/errors"
-import { likePattern } from "@/core/http"
+import { ConflictError, NotFoundError, ValidationError } from "@/core/errors"
+import { likePattern, searchPhone } from "@/core/http"
 import { db } from "@/db/client"
 import {
   type Address,
@@ -18,12 +28,25 @@ export const updateProfile = (
   input: { name: string; phone: string },
 ) =>
   attempt("updateProfile", async () => {
+    const { name, phone } = input
+    if (phone) {
+      const other = await db.query.users.findFirst({
+        where: and(eq(users.phone, phone), ne(users.id, userId)),
+      })
+      if (other) throw new ConflictError("Sudah ada akun dengan nomor ini")
+    }
     const [user] = await db
       .update(users)
-      .set({ ...input, updatedAt: new Date() })
-      .where(eq(users.id, userId))
+      .set({ name, phone: phone || null, updatedAt: new Date() })
+      .where(
+        and(
+          eq(users.id, userId),
+          // Whoever signs in with the number can't remove it
+          phone ? undefined : isNotNull(users.email),
+        ),
+      )
       .returning()
-    if (!user) throw new NotFoundError()
+    if (!user) throw new ValidationError("Nomor WhatsApp wajib diisi")
     return user
   })
 
@@ -91,6 +114,7 @@ export const listUsers = (query: {
         ? or(
             ilike(users.name, likePattern(query.search)),
             ilike(users.email, likePattern(query.search)),
+            searchPhone(users.phone, query.search),
           )
         : undefined,
     )

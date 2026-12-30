@@ -1,8 +1,10 @@
 import type { Result } from "@bunkit/result"
 import type { MiddlewareFn, ResponseBuilder } from "@bunkit/server"
 import type { Server as BunServer } from "bun"
+import { type AnyColumn, ilike } from "drizzle-orm"
 import { z } from "zod"
 import { type AppError, NotFoundError, RateLimitError } from "@/core/errors"
+import { normalizePhone } from "@/services/phone"
 
 /** Turn an AppError into the API's standard error response */
 export function errorResponse(error: AppError): Response {
@@ -90,4 +92,10 @@ export const Slug = z
 /** Escape %, _ and \ so user input is matched literally by LIKE */
 export function likePattern(search: string): string {
   return `%${search.replace(/[\\%_]/g, "\\$&")}%`
+}
+
+/** Finds 62812... when searching for 0812 or +62 812. Ignores other text. */
+export function searchPhone(column: AnyColumn, search: string) {
+  if (!/^\+?[\d\s-]+$/.test(search)) return undefined
+  return ilike(column, `%${normalizePhone(search)}%`)
 }

@@ -2,19 +2,10 @@ import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import Markdown from "react-markdown"
 import { Link, useParams } from "react-router"
-import {
-  Alert,
-  Button,
-  ButtonLink,
-  Form,
-  Input,
-  Modal,
-  Photo,
-  QueryView,
-  Textarea,
-} from "@/components/ui"
+import { ButtonLink, Modal, Photo, QueryView } from "@/components/ui"
+import { WhatsAppButton } from "@/components/WhatsApp"
 import { api, unwrap } from "@/lib/api"
-import { useSession, useStorefront, useTitle } from "@/lib/hooks"
+import { useStorefront, useTitle } from "@/lib/hooks"
 import { ContactLinks, Container, PageHeader } from "./Layout"
 
 export function GalleryPage() {
@@ -68,67 +59,53 @@ export function GalleryPage() {
 
 export function ContactPage() {
   useTitle("Kontak")
-  const user = useSession().data?.user
-  const store = useStorefront().data?.store
-  const address = store?.address
-  const hasLinks =
-    address || store?.whatsapp || store?.instagram || store?.email
-  const [sent, setSent] = useState(false)
+  const { data } = useStorefront()
+  const store = data?.store
 
   return (
     <>
       <PageHeader title="Kontak">
-        Ada pertanyaan? Tulis saja kepada kami.
+        Ada pertanyaan atau ide? Chat saja dengan kami.
       </PageHeader>
-      <Container className="grid max-w-4xl gap-12 md:grid-cols-[1fr_240px]">
-        {sent ? (
-          <Alert tone="info" className="h-fit text-lg">
-            Terima kasih atas pesan Anda! Kami akan membalas lewat email.
-          </Alert>
-        ) : (
-          <Form
-            // Refill once the session is known
-            key={user?.id}
-            className="space-y-5"
-            onSubmit={async ({ name = "", email = "", body = "" }) => {
-              await unwrap(
-                api.POST("/api/contact", { body: { name, email, body } }),
-              )
-              setSent(true)
-            }}
-          >
-            {(busy) => (
-              <>
-                <Input
-                  label="Nama"
-                  name="name"
-                  autoComplete="name"
-                  defaultValue={user?.name}
-                />
-                <Input
-                  label="Email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  defaultValue={user?.email}
-                />
-                <Textarea label="Pesan" name="body" rows={6} />
-                <Button type="submit" size="lg" busy={busy}>
-                  Kirim pesan
-                </Button>
-              </>
-            )}
-          </Form>
+      <Container className="grid max-w-3xl gap-12 md:grid-cols-2">
+        <div>
+          {store?.whatsapp ? (
+            <>
+              <p className="mb-5 text-lg">
+                Kami melayani semua pertanyaan dan pesanan lewat WhatsApp.
+              </p>
+              <WhatsAppButton
+                phone={store.whatsapp}
+                text={`Halo ${store.storeName}, saya mau bertanya.`}
+                size="lg"
+              >
+                Chat di WhatsApp
+              </WhatsAppButton>
+            </>
+          ) : (
+            <p className="text-lg">
+              Punya ide? Ceritakan lewat{" "}
+              <Link
+                to="/custom"
+                className="font-medium text-main-strong underline underline-offset-4"
+              >
+                Pesan Custom
+              </Link>
+              .
+            </p>
+          )}
+        </div>
+        {(store?.address || store?.instagram) && (
+          <aside>
+            <h2 className="mb-3 font-semibold text-xl">
+              {store.address ? "Kunjungi kami" : "Kontak lain"}
+            </h2>
+            <ContactLinks
+              withPage={false}
+              className="font-medium text-main-strong underline underline-offset-4"
+            />
+          </aside>
         )}
-        <aside className={hasLinks ? "" : "hidden"}>
-          <h2 className="mb-3 font-semibold text-xl">
-            {address ? "Kunjungi kami" : "Kontak lain"}
-          </h2>
-          <ContactLinks
-            withForm={false}
-            className="font-medium text-main-strong underline underline-offset-4"
-          />
-        </aside>
       </Container>
     </>
   )

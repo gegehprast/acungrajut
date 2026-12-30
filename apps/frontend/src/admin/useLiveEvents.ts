@@ -9,10 +9,9 @@ const listOf = {
   payment_submitted: "orders",
   order_updated: "orders",
   custom_request: "custom",
-  message_received: "messages",
 }
 
-/** Shows new orders, payments and messages without reloading */
+/** Shows new orders, payments and requests without reloading */
 export function useLiveEvents() {
   const client = useQueryClient()
 
@@ -36,9 +35,6 @@ export function useLiveEvents() {
           break
         case "custom_request":
           showToast(`Permintaan custom baru dari ${event.name}`)
-          break
-        case "message_received":
-          showToast(`Pesan baru dari ${event.name}`)
           break
       }
       client.invalidateQueries({ queryKey: ["admin", "dashboard"] })

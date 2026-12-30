@@ -4,7 +4,6 @@ import { NotFoundError } from "@/core/errors"
 import { db } from "@/db/client"
 import {
   customRequests,
-  messages,
   orderItems,
   orders,
   products,
@@ -40,7 +39,7 @@ export const getDashboard = () =>
         order by d.day
       `,
     )
-    const [dailyRows, statusRows, [unread], [requests], lowStock, topProducts] =
+    const [dailyRows, statusRows, [requests], lowStock, topProducts] =
       await Promise.all([
         daily,
         db
@@ -50,10 +49,6 @@ export const getDashboard = () =>
           })
           .from(orders)
           .groupBy(orders.status),
-        db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(messages)
-          .where(eq(messages.read, false)),
         db
           .select({ count: sql<number>`count(*)::int` })
           .from(customRequests)
@@ -96,7 +91,6 @@ export const getDashboard = () =>
       toReview: counts.get("payment_review") ?? 0,
       toShip: counts.get("processing") ?? 0,
       awaitingPayment: counts.get("pending_payment") ?? 0,
-      unreadMessages: unread?.count ?? 0,
       newRequests: requests?.count ?? 0,
       lowStock,
       topProducts,

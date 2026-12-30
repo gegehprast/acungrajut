@@ -1,21 +1,22 @@
 # Acung Rajut
 
-Online shop for handmade crochet: storefront, admin panel and CMS. The shop, admin panel and emails are in Indonesian.
+Online shop for handmade crochet: storefront, admin panel and CMS. The shop and admin panel are in Indonesian.
 
 Built with [bunkit](https://github.com/gegehprast/bunkit) on Bun, with PostgreSQL, Redis, React and Tailwind CSS.
 
 - **Made to order**: the catalog shows what was made before. Customers order a piece as it is, ask for changes, or describe something new
-- **Custom requests**: the customer sends a description and photos, the shop replies with a price, and accepting it creates an order
-- **Shop**: catalog with variants and optional stock, search, guest checkout, accounts, vouchers, shipping by weight, order tracking, gallery, contact form
+- **Custom requests**: the customer sends a description and photos, the shop replies with a price for each variation, and accepting it creates one order
+- **Shop**: catalog with variants and optional stock, search, guest checkout, accounts, vouchers, shipping by weight, order tracking, gallery
+- **WhatsApp**: the shop sends no emails. Customers contact the shop, and staff send customers news about their orders, with ready-written messages that open in WhatsApp. No WhatsApp API is needed
 - **Payment**: manual bank transfer; the customer uploads a proof and an admin confirms it
-- **Admin** (`/admin`): sales dashboard, orders, custom requests, products, categories, vouchers, shipping, photos, pages, messages, users and settings, with live notifications
+- **Admin** (`/admin`): sales dashboard, orders, custom requests, products, categories, vouchers, shipping, photos, pages, users and settings, with live notifications
 
 ## Deploy
 
 You need a server with Docker Compose.
 
 ```sh
-cp .env.example .env   # fill in the passwords, address and email server
+cp .env.example .env   # fill in the passwords and address
 docker compose up -d --build
 ```
 
@@ -35,9 +36,18 @@ If you use your own reverse proxy, it must pass on `Host`, `X-Forwarded-For` and
 
 With `SEED_DEMO=true` the shop starts with example content. Replace:
 
-- the bank account, under Pengaturan. **Customers are told to transfer money to it.**
+- the shop's WhatsApp number, under Pengaturan. Without it customers have no way to contact you
+- the bank account, in the same place. **Customers are told to transfer money to it.**
 - prices, stock, sizes and descriptions
 - shipping prices, the `RAJUT10` voucher and the pages
+
+### Passwords
+
+Customers who forgot their password ask on WhatsApp. An admin creates a one-time link under Pengguna and sends it to them. If no admin can sign in, create a link on the server:
+
+```sh
+docker compose exec api bun scripts/password-link.ts you@example.com
+```
 
 ### Services
 
@@ -45,9 +55,9 @@ With `SEED_DEMO=true` the shop starts with example content. Replace:
 | --- | --- |
 | `web` | nginx: the built frontend and photos, and a proxy to `api` |
 | `api` | HTTP API and WebSocket |
-| `worker` | sends emails, cancels unpaid orders; run only one |
+| `worker` | cancels unpaid orders |
 | `setup` | applies migrations and creates the admin, then exits |
-| `postgres`, `redis` | data; sessions, cache and the email queue |
+| `postgres`, `redis` | data; sessions and cache |
 | `caddy` | HTTPS, only with the `https` profile |
 
 ### Update
@@ -82,13 +92,11 @@ You need Bun 1.3.3 or newer and Docker.
 ```sh
 bun install
 cp apps/backend/.env.example apps/backend/.env.local
-bun run dev:services        # Postgres, Redis and Mailpit
+bun run dev:services        # Postgres and Redis
 bun run backend:db:migrate
 bun run backend:db:seed
 bun run dev                 # http://localhost:5173
 ```
-
-Outgoing emails show up in Mailpit at http://localhost:8035.
 
 | Command | Does |
 | --- | --- |

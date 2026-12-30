@@ -1,6 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
-import { redis } from "@/core/redis"
 import { db } from "@/db/client"
 import { orders, products, productVariants, vouchers } from "@/db/schemas"
 import { cancelExpiredOrders } from "@/services/order.service"
@@ -87,7 +86,7 @@ describe("cart", () => {
     const guest = new Client()
     await add(guest, id, 2)
     await guest.post("/api/auth/login", {
-      email: "customer@test.id",
+      login: "customer@test.id",
       password: "password123",
     })
     expect((await guest.get("/api/cart")).data).toMatchObject({ count: 3 })
@@ -95,18 +94,17 @@ describe("cart", () => {
 })
 
 describe("placing an order", () => {
-  test("reserves stock, empties the cart and queues emails", async () => {
+  test("reserves stock, and empties the cart", async () => {
     const { number, accessKey, variant, client } = await placeOrder(2)
     expect(await stockOf(variant.id)).toBe(8)
     expect((await client.get("/api/cart")).data).toMatchObject({ count: 0 })
-    expect(await redis.send("LLEN", ["queue:email"])).toBe(1)
 
     const { data } = await new Client().get(
       `/api/orders/${number}?key=${accessKey}`,
     )
     expect(data).toMatchObject({
       status: "pending_payment",
-      email: "budi@example.com",
+      phone: "6281234567890",
       subtotal: 200_000,
       shippingCost: 15_000,
       total: 215_000,
@@ -256,7 +254,7 @@ describe("payment and shipping", () => {
     return new Client().request("POST", path, form)
   }
 
-  test("goes from proof to completed, and sends status emails", async () => {
+  test("goes from proof to completed, with a message for each step", async () => {
     const { number, accessKey } = await placeOrder()
     const staff = await signedIn("staff")
     const proof = `/api/orders/${number}/payment-proof`
@@ -267,6 +265,15 @@ describe("payment and shipping", () => {
         ...extra,
       })
 
+    const message = async () => {
+      const { data } = await staff.get<{ customerMessage: string }>(
+        `/api/admin/orders/${number}`,
+      )
+      return data.customerMessage
+    }
+
+    expect(await message()).toContain("Silakan transfer *Rp215.000*")
+    expect(await message()).toContain(`/orders/${number}?key=${accessKey}`)
     expect((await upload(`${proof}?key=${accessKey}`)).status).toBe(200)
     expect((await upload(`${proof}?key=${accessKey}`)).status).toBe(409)
     expect((await new Client().get(proof)).status).toBe(404)
@@ -279,6 +286,7 @@ describe("payment and shipping", () => {
     expect(
       (await setStatus("shipped", { trackingNumber: "JNE123" })).status,
     ).toBe(200)
+    expect(await message()).toContain("Nomor resi: JNE123")
     expect((await setStatus("cancelled")).status).toBe(409)
     await new Client().post(`/api/orders/${number}/received?key=${accessKey}`)
 
@@ -287,8 +295,6 @@ describe("payment and shipping", () => {
       status: "completed",
       trackingNumber: "JNE123",
     })
-    // Placed, paid, shipped
-    expect(await redis.send("LLEN", ["queue:email"])).toBe(3)
   })
 
   test("rejects files that are not images", async () => {

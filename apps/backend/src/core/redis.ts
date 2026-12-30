@@ -13,13 +13,6 @@ const RESUBSCRIBE_DELAY_MS = 1000
 /** Shared client for ordinary commands. Entry points must connect() it first. */
 export const redis = new RedisClient(config.REDIS_URL, options)
 
-/** Dedicated connection for blocking commands */
-export async function createBlockingRedis(): Promise<RedisClient> {
-  const client = new RedisClient(config.REDIS_URL, options)
-  await client.connect()
-  return client
-}
-
 /**
  * Subscribe to a channel, and again whenever the connection was lost: Bun's
  * own reconnect does not restore subscriptions.

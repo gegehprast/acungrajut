@@ -6,7 +6,7 @@ const configSchema = z.object({
     .enum(["development", "production", "test"])
     .default("development"),
   APP_NAME: z.string().default("Acung Rajut"),
-  /** Public URL of the shop. Used in emails and to decide on secure cookies. */
+  /** Public URL of the shop. Used in links and to decide on secure cookies. */
   APP_URL: z
     .url()
     .default("http://localhost:5173")
@@ -30,12 +30,6 @@ const configSchema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().default(30),
   /** Unpaid orders are cancelled and restocked after this many hours */
   ORDER_EXPIRY_HOURS: z.coerce.number().default(24),
-
-  SMTP_HOST: z.string().default(""),
-  SMTP_PORT: z.coerce.number().default(587),
-  SMTP_USER: z.string().default(""),
-  SMTP_PASSWORD: z.string().default(""),
-  MAIL_FROM: z.string().default("Acung Rajut <no-reply@localhost>"),
 
   ADMIN_EMAIL: z.string().default(""),
   ADMIN_PASSWORD: z.string().default(""),
