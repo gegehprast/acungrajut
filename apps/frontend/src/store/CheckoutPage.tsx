@@ -20,6 +20,7 @@ import { formatPrice } from "@/lib/format"
 import { useTitle } from "@/lib/hooks"
 import {
   DeliveryFields,
+  DeliverySteps,
   deliveryValues,
   ShippingOptions,
   useDeliveryReady,
@@ -102,7 +103,7 @@ function Checkout() {
           <Form onSubmit={submit}>
             {(busy) => (
               <div className="grid gap-10 lg:grid-cols-[1fr_400px] lg:gap-16">
-                <div className="space-y-10">
+                <DeliverySteps>
                   <DeliveryFields next="/checkout" />
                   <ShippingOptions
                     options={data.shippingOptions}
@@ -115,7 +116,7 @@ function Checkout() {
                     name="note"
                     rows={2}
                   />
-                </div>
+                </DeliverySteps>
 
                 <aside className="h-fit rounded-xl bg-blush p-6 lg:sticky lg:top-6">
                   <h2 className="mb-4 font-semibold text-2xl">Pesanan Anda</h2>

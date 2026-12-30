@@ -22,6 +22,7 @@ import { showError, showToast } from "@/lib/toast"
 import { formatPhone } from "@/lib/whatsapp"
 import {
   DeliveryFields,
+  DeliverySteps,
   deliveryValues,
   ShippingOptions,
   useDeliveryReady,
@@ -319,6 +320,44 @@ function RequestDetails({
     onSettled: refresh,
   })
 
+  const quoted = status === "quoted" && request.quote.length > 0
+  const chat = open && (
+    <ShopChat
+      text={`Halo, ${status === "new" ? "saya mengirim" : "saya mau bertanya tentang"} permintaan custom ${request.number}:\n\n${request.description.slice(0, 500)}\n\n${location.origin}/custom/${request.number}${keyQuery(accessKey)}`}
+      button={status === "new" ? "Kabari di WhatsApp" : "Tanya di WhatsApp"}
+    >
+      {status === "new"
+        ? "Kabari kami di WhatsApp, supaya tautan halaman ini juga tersimpan di chat Anda."
+        : "Ada yang ingin ditanyakan atau diubah dulu?"}
+    </ShopChat>
+  )
+  const asked = (
+    <section className="rounded-xl border-2 border-secondary p-6">
+      <div className="mb-4 flex flex-wrap items-center gap-4">
+        <h2 className="font-semibold text-2xl">Yang Anda minta</h2>
+        <CustomStatusBadge status={status} />
+      </div>
+      <RequestContent request={request} accessKey={accessKey}>
+        {open && (
+          <AddPhotos request={request} accessKey={accessKey} onDone={refresh} />
+        )}
+      </RequestContent>
+      {open && (
+        <Button
+          variant="danger"
+          size="sm"
+          className="mt-6"
+          busy={cancel.isPending}
+          onClick={() => {
+            if (confirm("Batalkan permintaan ini?")) cancel.mutate()
+          }}
+        >
+          Batalkan permintaan
+        </Button>
+      )}
+    </section>
+  )
+
   return (
     <div className="space-y-12">
       {status === "new" && (
@@ -327,16 +366,7 @@ function RequestDetails({
           kami kirim ke WhatsApp {formatPhone(request.phone)}.
         </Alert>
       )}
-      {open && (
-        <ShopChat
-          text={`Halo, ${status === "new" ? "saya mengirim" : "saya mau bertanya tentang"} permintaan custom ${request.number}:\n\n${request.description.slice(0, 500)}\n\n${location.origin}/custom/${request.number}${keyQuery(accessKey)}`}
-          button={status === "new" ? "Kabari di WhatsApp" : "Tanya di WhatsApp"}
-        >
-          {status === "new"
-            ? "Kabari kami di WhatsApp, supaya tautan halaman ini juga tersimpan di chat Anda."
-            : "Ada yang ingin ditanyakan atau diubah dulu?"}
-        </ShopChat>
-      )}
+      {!quoted && chat}
       {status === "declined" && (
         <Alert>
           Mohon maaf, kami belum bisa mengerjakan permintaan ini.{" "}
@@ -358,38 +388,22 @@ function RequestDetails({
         </div>
       )}
 
-      {status === "quoted" && request.quote.length > 0 && (
-        <Quote request={request} accessKey={accessKey} onError={refresh} />
+      {quoted ? (
+        <>
+          <div className="grid items-start gap-8 lg:grid-cols-2">
+            <Offer request={request} />
+            {asked}
+          </div>
+          {chat}
+          <OrderForm
+            request={request}
+            accessKey={accessKey}
+            onError={refresh}
+          />
+        </>
+      ) : (
+        asked
       )}
-
-      <section>
-        <div className="mb-4 flex flex-wrap items-center gap-4">
-          <h2 className="font-semibold text-2xl">Yang Anda minta</h2>
-          <CustomStatusBadge status={status} />
-        </div>
-        <RequestContent request={request} accessKey={accessKey}>
-          {open && (
-            <AddPhotos
-              request={request}
-              accessKey={accessKey}
-              onDone={refresh}
-            />
-          )}
-        </RequestContent>
-        {open && (
-          <Button
-            variant="danger"
-            size="sm"
-            className="mt-6"
-            busy={cancel.isPending}
-            onClick={() => {
-              if (confirm("Batalkan permintaan ini?")) cancel.mutate()
-            }}
-          >
-            Batalkan permintaan
-          </Button>
-        )}
-      </section>
     </div>
   )
 }
@@ -466,7 +480,36 @@ function AddPhotos({
   return <PhotoButton busy={upload.isPending} onPick={upload.mutate} />
 }
 
-function Quote({
+/** What the shop will make, and for how much */
+function Offer({ request }: { request: Request }) {
+  return (
+    <section className="rounded-xl border-4 border-secondary p-6 shadow-item">
+      <h2 className="mb-2 font-semibold text-2xl">Penawaran kami</h2>
+      <ul className="divide-y-2 divide-secondary/60">
+        {request.quote.map(({ title, quantity, price }, index) => (
+          // Two lines may well be equal
+          <li
+            key={index}
+            className="flex flex-wrap justify-between gap-x-6 py-3 text-lg"
+          >
+            <span>{title}</span>
+            <span className="font-semibold">
+              {quantity > 1 && `${quantity} × `}
+              {formatPrice(price)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {request.shopNote && (
+        <p className="mt-3 whitespace-pre-line rounded-lg bg-blush p-4">
+          {request.shopNote}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function OrderForm({
   request,
   accessKey,
   onError,
@@ -515,32 +558,18 @@ function Quote({
 
   const here = `/custom/${request.number}${keyQuery(accessKey)}`
   return (
-    <>
-      <section className="rounded-xl border-4 border-secondary p-6 shadow-item">
-        <p className="text-ink-soft">Penawaran kami</p>
-        <ul className="mt-1 space-y-4">
-          {quote.map(({ title, quantity, price }, index) => (
-            // Two lines may well be equal
-            <li key={index}>
-              <h2 className="font-semibold text-2xl">{title}</h2>
-              <p className="text-xl">
-                {quantity > 1 && `${quantity} × `}
-                {formatPrice(price)}
-              </p>
-            </li>
-          ))}
-        </ul>
-        {request.shopNote && (
-          <p className="mt-4 max-w-prose whitespace-pre-line">
-            {request.shopNote}
-          </p>
-        )}
-      </section>
+    <section className="border-secondary border-t-2 pt-12">
+      <div className="mb-10">
+        <h2 className="font-semibold text-3xl">Pesan sekarang</h2>
+        <p className="mt-2 text-ink-soft text-lg">
+          Cocok dengan penawarannya? Isi alamat Anda, lalu setujui.
+        </p>
+      </div>
 
       <Form onSubmit={submit}>
         {(busy) => (
           <div className="grid gap-10 lg:grid-cols-[1fr_340px] lg:gap-16">
-            <div className="space-y-10">
+            <DeliverySteps>
               <DeliveryFields next={here} defaults={request} />
               <ShippingOptions
                 options={shippingOptions}
@@ -552,7 +581,7 @@ function Quote({
                 name="note"
                 rows={2}
               />
-            </div>
+            </DeliverySteps>
             <aside className="h-fit rounded-xl bg-blush p-6 lg:sticky lg:top-6">
               <h2 className="mb-4 font-semibold text-2xl">Pesanan Anda</h2>
               <ul className="space-y-2">
@@ -585,6 +614,6 @@ function Quote({
           </div>
         )}
       </Form>
-    </>
+    </section>
   )
 }

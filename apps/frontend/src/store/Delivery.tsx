@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { Link } from "react-router"
 import { Alert, Input, Select, Textarea } from "@/components/ui"
 import type { Schemas } from "@/lib/api"
@@ -26,6 +26,15 @@ export const deliveryValues = (values: Record<string, string>) => ({
   postalCode: values.postalCode ?? "",
   note: values.note ?? "",
 })
+
+/** Sets the steps of the form apart with lines */
+export function DeliverySteps({ children }: { children: ReactNode }) {
+  return (
+    <div className="divide-y-2 divide-secondary/60 *:py-10 *:first:pt-0 *:last:pb-0">
+      {children}
+    </div>
+  )
+}
 
 export function DeliveryFields({
   next,
@@ -131,8 +140,11 @@ export function ShippingOptions({
   onSelect: (id: string) => void
 }) {
   return (
-    <fieldset>
-      <legend className="mb-4 font-semibold text-2xl">Pengiriman</legend>
+    // Not a fieldset: its legend would sit on the line between the steps
+    <div role="radiogroup" aria-labelledby="shipping-title">
+      <h2 id="shipping-title" className="mb-4 font-semibold text-2xl">
+        Pengiriman
+      </h2>
       {options.length === 0 && (
         <Alert>
           Saat ini belum ada pengiriman yang tersedia. Silakan hubungi kami.
@@ -159,6 +171,6 @@ export function ShippingOptions({
           </label>
         ))}
       </div>
-    </fieldset>
+    </div>
   )
 }
