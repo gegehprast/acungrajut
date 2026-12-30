@@ -8660,15 +8660,11 @@
           "madeToOrder": {
             "type": "boolean"
           },
-          "image": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Image"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Image"
+            }
           },
           "status": {
             "type": "string",
@@ -8694,7 +8690,7 @@
           "compareAtPrice",
           "inStock",
           "madeToOrder",
-          "image",
+          "images",
           "status",
           "featured",
           "stock"
@@ -10003,15 +9999,11 @@
           "madeToOrder": {
             "type": "boolean"
           },
-          "image": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Image"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Image"
+            }
           }
         },
         "required": [
@@ -10023,7 +10015,7 @@
           "compareAtPrice",
           "inStock",
           "madeToOrder",
-          "image"
+          "images"
         ],
         "additionalProperties": false
       },

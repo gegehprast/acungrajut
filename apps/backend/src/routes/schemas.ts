@@ -67,7 +67,7 @@ export const ProductCardSchema = z
     compareAtPrice: z.number().nullable(),
     inStock: z.boolean(),
     madeToOrder: z.boolean(),
-    image: ImageSchema.nullable(),
+    images: z.array(ImageSchema),
   })
   .meta({ id: "ProductCard" })
 

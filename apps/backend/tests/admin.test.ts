@@ -250,10 +250,12 @@ describe("catalog", () => {
     expect(created.status).toBe(200)
 
     const home = await new Client().get<{
-      featured: Array<{ slug: string; image: { src: string } }>
+      featured: Array<{ slug: string; images: Array<{ src: string }> }>
     }>("/api/home")
     expect(home.data.featured[0]?.slug).toBe("new-bag")
-    const image = await new Client().get(home.data.featured[0]?.image.src ?? "")
+    const image = await new Client().get(
+      home.data.featured[0]?.images[0]?.src ?? "",
+    )
     expect(image.status).toBe(200)
   })
 

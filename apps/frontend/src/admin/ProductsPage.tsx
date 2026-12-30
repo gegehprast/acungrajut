@@ -84,7 +84,7 @@ export function ProductsPage() {
                         className="flex items-center gap-4 font-medium hover:text-main-strong"
                       >
                         <Photo
-                          image={product.image}
+                          image={product.images[0] ?? null}
                           sizes="56px"
                           className="size-14 rounded-lg"
                         />

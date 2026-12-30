@@ -45,6 +45,14 @@
   }
 }
 
+/* The page's content column. It stops growing on very wide screens. */
+@utility page-width {
+  width: min(calc(100% * 11 / 12), 100rem);
+  @variant lg {
+    width: min(calc(100% * 10 / 12), 100rem);
+  }
+}
+
 /* Rendered Markdown */
 @utility prose-store {
   @apply leading-relaxed;

@@ -44,8 +44,10 @@ function Wave({
     <svg
       ref={svg}
       viewBox="0 0 400 77"
+      // From 1920px on it only gets wider, not higher
+      preserveAspectRatio="none"
       aria-hidden="true"
-      className={`pointer-events-none block w-full text-main ${className}`}
+      className={`pointer-events-none block h-[min(19.25vw,370px)] w-full text-main ${className}`}
     >
       <path d={shapes[0]} fill="currentColor">
         <Morph shapes={shapes} seconds={seconds} />

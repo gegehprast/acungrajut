@@ -9,6 +9,8 @@ import { formatPrice } from "@/lib/format"
 import { useCartChange, useTitle } from "@/lib/hooks"
 import { showError, showToast } from "@/lib/toast"
 import { Container } from "./Layout"
+import { LiquidPhoto } from "./LiquidPhoto"
+import { PhotoArrows, PhotoViewer } from "./PhotoViewer"
 import { ProductGrid } from "./ProductCard"
 import { Quantity } from "./Quantity"
 import { WaveUpper } from "./Waves"
@@ -26,7 +28,7 @@ export function ProductPage() {
     <>
       <div className="bg-main pt-16 md:pt-24 lg:pt-28" />
       <WaveUpper className="-mt-px" />
-      <Container className="-mt-[6vw] relative">
+      <Container className="relative -mt-[min(6vw,115px)]">
         <QueryView query={product}>
           {(data) => <Product key={data.id} product={data} />}
         </QueryView>
@@ -41,14 +43,18 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
     () => (variants.find(({ stock }) => stock > 0) ?? variants[0])?.id,
   )
   const [imageId, setImageId] = useState<string | null>(null)
+  const [viewing, setViewing] = useState(false)
   const [quantity, setQuantity] = useState(1)
   const change = useCartChange()
 
   const variant = variants.find(({ id }) => id === variantId)
-  const image =
-    images.find(({ id }) => id === (imageId ?? variant?.imageId)) ??
-    images[0] ??
-    null
+  const imageIndex = Math.max(
+    0,
+    images.findIndex(({ id }) => id === (imageId ?? variant?.imageId)),
+  )
+  const image = images[imageIndex]
+  const showPhoto = (index: number) =>
+    setImageId(images[(index + images.length) % images.length]?.id ?? null)
   const stock = variant?.stock ?? 0
   const limit = product.madeToOrder ? 20 : Math.min(stock, 20)
 
@@ -74,16 +80,38 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
 
   return (
     <>
-      <div className="grid gap-8 md:grid-cols-2 lg:gap-16">
+      <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-2 lg:gap-16">
         <div>
           <div className="overflow-hidden rounded-xl border-8 border-secondary shadow-item">
-            <Photo
-              key={image?.id}
-              image={image}
-              eager
-              sizes="(min-width: 768px) 42vw, 92vw"
-              className="aspect-[4/5] w-full"
-            />
+            <div className="relative aspect-[4/5]">
+              {image ? (
+                <>
+                  <LiquidPhoto
+                    image={image}
+                    eager
+                    sizes="(min-width: 1536px) 610px, (min-width: 768px) 42vw, 92vw"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Perbesar foto"
+                    onClick={() => setViewing(true)}
+                    className="group absolute inset-0 flex cursor-zoom-in! items-end justify-end p-3 -outline-offset-4!"
+                  >
+                    <span className="flex size-12 items-center justify-center rounded-full bg-ink/60 text-white group-hover:bg-main-strong">
+                      <Icon name="zoom" className="size-6" />
+                    </span>
+                  </button>
+                  {images.length > 1 && (
+                    <PhotoArrows
+                      className="px-3"
+                      onStep={(step) => showPhoto(imageIndex + step)}
+                    />
+                  )}
+                </>
+              ) : (
+                <Photo image={null} sizes="" className="size-full" />
+              )}
+            </div>
           </div>
           {images.length > 1 && (
             <div className="mt-6 flex flex-wrap gap-3">
@@ -103,7 +131,7 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
           )}
         </div>
 
-        <div className="md:pt-[6vw]">
+        <div className="md:pt-[min(6vw,115px)]">
           {product.category && (
             <Link
               to={`/collection?category=${product.category.slug}`}
@@ -213,6 +241,16 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
           )}
         </div>
       </div>
+
+      {viewing && (
+        <PhotoViewer
+          images={images}
+          index={imageIndex}
+          title={product.name}
+          onIndex={showPhoto}
+          onClose={() => setViewing(false)}
+        />
+      )}
 
       {product.related.length > 0 && (
         <section className="mt-24">

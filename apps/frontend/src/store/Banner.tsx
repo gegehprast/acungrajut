@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import type { Schemas } from "@/lib/api"
-import {
-  bannerDark,
-  bannerLight,
-  logoMark,
-  photoClose,
-  photoOpen,
-} from "./shapes"
+import { bannerDark, logoMark, photoClose, photoOpen } from "./shapes"
 import { Morph, prefersReducedMotion, useCalmSvg } from "./Waves"
 
 const SIZE = 1083
@@ -46,7 +40,7 @@ const Frame = ({ color, fill }: { color?: string; fill?: string }) => (
  * clip path, and switches to the next one while it is hidden.
  */
 export function Banner({ slides }: { slides: Schemas["Image"][] }) {
-  const svg = useCalmSvg()
+  const waves = useCalmSvg()
   const [index, setIndex] = useState(0)
   const [closed, setClosed] = useState(false)
   const open = useRef<SVGAnimateElement>(null)
@@ -90,36 +84,17 @@ export function Banner({ slides }: { slides: Schemas["Image"][] }) {
   }, [next])
 
   const current = slides[index] ?? slides[0]
-  const light = (
-    <path d={bannerLight[0]} fill="currentColor">
-      <Morph shapes={bannerLight} seconds={20} />
-    </path>
-  )
-
+  const position = "absolute top-0 -right-[10rem] h-full md:-right-[13rem]"
+  // On very wide screens the artwork stays at the edge of the content
+  const besideContent = "xl:right-[max(0px,50vw-62rem)]"
   return (
-    <svg
-      ref={svg}
-      viewBox="0 0 400 186.691"
-      fill="none"
-      aria-hidden="true"
-      className="absolute top-0 -right-[10rem] h-full text-main-light md:-right-[13rem] xl:right-0"
-    >
-      <path d={bannerDark[0]} fill="var(--color-main)">
-        <Morph shapes={bannerDark} seconds={20} />
-      </path>
-      {light}
-      <mask
-        id="banner-light"
-        style={{ maskType: "alpha" }}
-        maskUnits="userSpaceOnUse"
-        x="0"
-        y="0"
-        width="400"
-        height="187"
+    <>
+      {/* The waves cover the part of the logo that hangs into them */}
+      <svg
+        viewBox="0 0 400 186.691"
+        aria-hidden="true"
+        className={`${position} ${besideContent}`}
       >
-        {light}
-      </mask>
-      <g mask="url(#banner-light)">
         <path
           fillRule="evenodd"
           clipRule="evenodd"
@@ -127,10 +102,27 @@ export function Banner({ slides }: { slides: Schemas["Image"][] }) {
           fill="white"
           fillOpacity="0.07"
         />
-      </g>
+      </svg>
+      <svg
+        ref={waves}
+        viewBox="0 0 400 186.691"
+        // Stretches when the screen is wider than the artwork
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className={`${position} aspect-[400/186.691] min-w-full xl:right-0`}
+      >
+        <path d={bannerDark[0]} fill="var(--color-main)">
+          <Morph shapes={bannerDark} seconds={20} />
+        </path>
+      </svg>
 
       {current && (
-        <>
+        <svg
+          viewBox="0 0 400 186.691"
+          fill="none"
+          aria-hidden="true"
+          className={`${position} ${besideContent}`}
+        >
           {/* Smaller and lower on small screens, to stay clear of the text */}
           <g className="max-lg:[transform:translate(317px,136px)_scale(0.66)_translate(-317px,-120px)]">
             <g clipPath="url(#banner-photo-shape)">
@@ -168,8 +160,8 @@ export function Banner({ slides }: { slides: Schemas["Image"][] }) {
               </path>
             </clipPath>
           </defs>
-        </>
+        </svg>
       )}
-    </svg>
+    </>
   )
 }

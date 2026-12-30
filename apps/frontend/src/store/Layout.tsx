@@ -44,7 +44,7 @@ function Nav() {
 
   return (
     <header className="absolute inset-x-0 top-0 z-20">
-      <div className="mx-auto flex h-16 w-11/12 items-center justify-between gap-4 text-white md:h-24 lg:h-32 lg:w-10/12">
+      <div className="page-width mx-auto flex h-16 items-center justify-between gap-4 text-white md:h-24 lg:h-32">
         <button
           type="button"
           aria-label="Menu"
@@ -193,9 +193,7 @@ export const Container = ({
 }: {
   className?: string
   children: ReactNode
-}) => (
-  <div className={`mx-auto w-11/12 lg:w-10/12 ${className}`}>{children}</div>
-)
+}) => <div className={`page-width mx-auto ${className}`}>{children}</div>
 
 function Footer() {
   const { data } = useStorefront()

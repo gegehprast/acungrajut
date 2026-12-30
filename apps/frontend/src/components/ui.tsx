@@ -378,11 +378,13 @@ export function Photo({
   sizes,
   className = "",
   eager = false,
+  draggable,
 }: {
   image: Schemas["Image"] | null
   sizes: string
   className?: string
   eager?: boolean
+  draggable?: boolean
 }) {
   if (!image) {
     return (
@@ -404,6 +406,7 @@ export function Photo({
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : undefined}
       decoding="async"
+      draggable={draggable}
       className={`object-cover ${className}`}
       style={{
         objectPosition: image.focus,

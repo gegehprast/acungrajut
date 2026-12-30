@@ -985,7 +985,7 @@ export interface components {
             compareAtPrice: number | null;
             inStock: boolean;
             madeToOrder: boolean;
-            image: components["schemas"]["Image"] | null;
+            images: components["schemas"]["Image"][];
             /** @enum {string} */
             status: "draft" | "active" | "archived";
             featured: boolean;
@@ -1282,7 +1282,7 @@ export interface components {
             compareAtPrice: number | null;
             inStock: boolean;
             madeToOrder: boolean;
-            image: components["schemas"]["Image"] | null;
+            images: components["schemas"]["Image"][];
         };
         ProductDetail: {
             id: string;

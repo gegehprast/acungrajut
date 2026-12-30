@@ -4,6 +4,7 @@ import type { SVGProps } from "react"
 const paths = {
   menu: "M4 6h16M4 12h8m-8 6h16",
   search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
+  zoom: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6M7 10h6",
   close: "M6 6l12 12M18 6L6 18",
   bag: "M6 9h12l1 11H5L6 9zm3 0V7a3 3 0 016 0v2",
   user: "M12 12a4 4 0 100-8 4 4 0 000 8zm-7 8c0-3.5 3-6 7-6s7 2.5 7 6",

@@ -40,7 +40,8 @@ export interface ProductCard {
   /** At least one is finished and can be sent right away */
   inStock: boolean
   madeToOrder: boolean
-  image: Image | null
+  /** The first few, to flip through in lists */
+  images: Image[]
 }
 
 export type ProductSort = "newest" | "price_asc" | "price_desc" | "name"
@@ -112,7 +113,7 @@ async function findCards(options: {
       ...offer,
       inStock: stock > 0,
       madeToOrder: product.madeToOrder,
-      image: images.get(product.id)?.[0] ?? null,
+      images: images.get(product.id)?.slice(0, 5) ?? [],
     } satisfies ProductCard,
   }))
 }
