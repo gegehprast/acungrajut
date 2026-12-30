@@ -48,6 +48,12 @@ Then add the domain to service `web`, port 80, with HTTPS and Let's Encrypt, and
 
 If the deploy log warns that another app also has a service called `api`, rename one of them; requests could otherwise reach the wrong app.
 
+### Cloudflare
+
+The shop works behind Cloudflare's proxy: nginx reads the visitor's address from Cloudflare's header, but only on requests that come from [Cloudflare's addresses](https://www.cloudflare.com/ips/). If that list changes, update `docker/nginx/default.conf.template`. Cloudflare Tunnel is not covered.
+
+Set SSL/TLS to Full (strict); Flexible can cause endless redirects. Don't add a "Cache Everything" rule, because it could store private pages and photos.
+
 ### Before opening the shop
 
 With `SEED_DEMO=true` the shop starts with example content. Replace:
