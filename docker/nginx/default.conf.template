@@ -76,7 +76,7 @@ server {
     }
 
     # Pages that search engines don't need
-    location ~ ^/(admin|account|cart|checkout|orders|login|register|forgot-password|reset-password)(/|$) {
+    location ~ ^/(admin|account|cart|checkout|orders|login|register|forgot-password|reset-password)(/|$)|^/custom/. {
         try_files /index.html =404;
         include /etc/nginx/security-headers.conf;
         add_header Cache-Control "no-cache";

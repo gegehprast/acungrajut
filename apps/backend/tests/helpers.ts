@@ -104,7 +104,12 @@ export async function signedIn(role: UserRole, email = `${role}@test.id`) {
 }
 
 export async function createVariant(
-  options: { price?: number; stock?: number; weightGrams?: number } = {},
+  options: {
+    price?: number
+    stock?: number
+    weightGrams?: number
+    madeToOrder?: boolean
+  } = {},
 ) {
   const slug = crypto.randomUUID()
   const [product] = await db
@@ -114,6 +119,7 @@ export async function createVariant(
       slug,
       status: "active",
       weightGrams: options.weightGrams ?? 500,
+      madeToOrder: options.madeToOrder ?? false,
     })
     .returning()
   if (!product) throw new Error("No product")

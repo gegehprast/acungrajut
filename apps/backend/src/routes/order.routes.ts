@@ -32,13 +32,12 @@ import {
 import { cookieOptions, getSessionUser } from "@/services/session.service"
 import {
   BankAccountSchema,
-  Email,
+  CheckoutBodySchema,
   ImageSchema,
   OrderBaseSchema,
   OrderEventSchema,
   OrderSummarySchema,
-  Phone,
-  RequiredText,
+  ShippingOptionSchema,
 } from "./schemas"
 
 const CART_TTL_SECONDS = 90 * 86400
@@ -54,6 +53,7 @@ const CartSchema = z
         price: z.number(),
         quantity: z.number(),
         available: z.number(),
+        readyStock: z.number(),
         image: ImageSchema.nullable(),
       }),
     ),
@@ -101,7 +101,7 @@ createRoute("PUT", "/api/cart/items/:id")
   .handler(async ({ req, params, body, res }) => {
     const cartId = await findCartId(req)
     if (!cartId || !z.uuid().safeParse(params.id).success) {
-      return res.notFound("This item is not in your cart")
+      return res.notFound("Produk ini tidak ada di keranjang Anda")
     }
     return send(res, await putCartItem(cartId, params.id, body.quantity, "set"))
   })
@@ -112,7 +112,7 @@ createRoute("DELETE", "/api/cart/items/:id")
   .errors([404])
   .handler(async ({ req, params, res }) => {
     if (!z.uuid().safeParse(params.id).success) {
-      return res.notFound("This item is not in your cart")
+      return res.notFound("Produk ini tidak ada di keranjang Anda")
     }
     return send(res, await removeCartItem(await findCartId(req), params.id))
   })
@@ -135,14 +135,7 @@ createRoute("POST", "/api/checkout/quote")
   .response(
     z.object({
       cart: CartSchema,
-      shippingOptions: z.array(
-        z.object({
-          id: z.string(),
-          name: z.string(),
-          description: z.string(),
-          cost: z.number(),
-        }),
-      ),
+      shippingOptions: z.array(ShippingOptionSchema),
       shippingMethodId: z.string().nullable(),
       voucherError: z.string().nullable(),
       subtotal: z.number(),
@@ -160,21 +153,8 @@ createRoute("POST", "/api/checkout")
   .openapi({ operationId: "placeOrder", tags: ["Checkout"] })
   .middlewares(rateLimit("checkout", 20, 3600))
   .body(
-    z.object({
-      email: Email,
-      recipient: RequiredText(100),
-      phone: Phone,
-      addressLine: RequiredText(300),
-      city: RequiredText(100),
-      province: RequiredText(100),
-      postalCode: z
-        .string()
-        .trim()
-        .regex(/^\d{5}$/, "Postal codes have 5 digits"),
-      note: z.string().trim().max(500),
-      shippingMethodId: z.uuid("Choose a shipping method"),
+    CheckoutBodySchema.extend({
       voucherCode: VoucherCode.optional(),
-      expectedTotal: z.number().int().min(0),
     }),
   )
   .response(z.object({ number: z.string(), accessKey: z.string() }))
@@ -245,7 +225,7 @@ createRoute("POST", "/api/orders/:number/payment-proof")
   .errors([404, 409, 429])
   .handler(async ({ req, params, query, res }) => {
     const file = (await req.formData()).get("file")
-    if (!(file instanceof File)) return res.badRequest("Choose an image")
+    if (!(file instanceof File)) return res.badRequest("Pilih gambar")
     const user = await getSessionUser(req)
     return sendOk(
       res,

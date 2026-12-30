@@ -5,6 +5,7 @@ import { ErrorMessage, Loading } from "@/components/ui"
 import type { Schemas } from "@/lib/api"
 import { useLogout, useSession, useTitle } from "@/lib/hooks"
 import { CategoriesPage } from "./CategoriesPage"
+import { CustomRequestPage, CustomRequestsPage } from "./CustomRequests"
 import { DashboardPage } from "./DashboardPage"
 import { MediaPage } from "./MediaPage"
 import { MessagesPage } from "./MessagesPage"
@@ -29,32 +30,33 @@ interface NavItem {
 
 const groups: Array<{ title: string; items: NavItem[] }> = [
   {
-    title: "Shop",
+    title: "Toko",
     items: [
-      { to: "/admin", label: "Dashboard", icon: "chart" },
-      { to: "/admin/orders", label: "Orders", icon: "bag" },
-      { to: "/admin/products", label: "Products", icon: "box" },
-      { to: "/admin/categories", label: "Categories", icon: "grid" },
-      { to: "/admin/vouchers", label: "Vouchers", icon: "tag" },
-      { to: "/admin/shipping", label: "Shipping", icon: "truck" },
+      { to: "/admin", label: "Dasbor", icon: "chart" },
+      { to: "/admin/orders", label: "Pesanan", icon: "bag" },
+      { to: "/admin/custom", label: "Permintaan custom", icon: "pencil" },
+      { to: "/admin/products", label: "Barang", icon: "box" },
+      { to: "/admin/categories", label: "Kategori", icon: "grid" },
+      { to: "/admin/vouchers", label: "Voucher", icon: "tag" },
+      { to: "/admin/shipping", label: "Pengiriman", icon: "truck" },
     ],
   },
   {
-    title: "Content",
+    title: "Isi situs",
     items: [
-      { to: "/admin/photos", label: "Banner & gallery", icon: "image" },
-      { to: "/admin/pages", label: "Pages", icon: "page" },
-      { to: "/admin/media", label: "Media", icon: "image" },
-      { to: "/admin/messages", label: "Messages", icon: "mail" },
+      { to: "/admin/photos", label: "Banner & galeri", icon: "image" },
+      { to: "/admin/pages", label: "Halaman", icon: "page" },
+      { to: "/admin/media", label: "Foto", icon: "image" },
+      { to: "/admin/messages", label: "Pesan", icon: "mail" },
     ],
   },
   {
-    title: "Manage",
+    title: "Kelola",
     items: [
-      { to: "/admin/users", label: "Users", icon: "user", adminOnly: true },
+      { to: "/admin/users", label: "Pengguna", icon: "user", adminOnly: true },
       {
         to: "/admin/settings",
-        label: "Settings",
+        label: "Pengaturan",
         icon: "settings",
         adminOnly: true,
       },
@@ -84,6 +86,8 @@ function Panel({ user }: { user: Schemas["Me"] }) {
           <Route index element={<DashboardPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/:number" element={<OrderPage />} />
+          <Route path="custom" element={<CustomRequestsPage />} />
+          <Route path="custom/:number" element={<CustomRequestPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="products/:id" element={<ProductEditor />} />
           <Route path="categories" element={<CategoriesPage />} />
@@ -165,7 +169,7 @@ function Sidebar({ user }: { user: Schemas["Me"] }) {
           </p>
           <Link to="/" className={link}>
             <Icon name="external" />
-            View shop
+            Lihat toko
           </Link>
           <button
             type="button"
@@ -173,7 +177,7 @@ function Sidebar({ user }: { user: Schemas["Me"] }) {
             onClick={() => logout.mutate()}
           >
             <Icon name="left" />
-            Sign out
+            Keluar
           </button>
         </div>
       </nav>

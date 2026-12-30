@@ -4,18 +4,20 @@
 @theme {
   --font-sans: "Recursive Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --color-main: #f06095;
-  --color-main-strong: #c42e69;
-  --color-main-dark: #9c1f50;
-  --color-secondary: #ffb1ce;
-  --color-shade: #f84b8b;
-  --color-blush: #fff1f6;
-  --color-ink: #43142a;
-  --color-ink-soft: #7d5165;
+  /* The big areas are deep enough for white text (WCAG AA) */
+  --color-main: #a3204f;
+  --color-main-light: #be3166;
+  --color-main-strong: #b3265a;
+  --color-main-dark: #861740;
+  --color-secondary: #ffc4d8;
+  --color-shade: #e8729d;
+  --color-blush: #fff3f7;
+  --color-ink: #36111f;
+  --color-ink-soft: #75505f;
 
   --shadow-item: -6px 8px 0 1px var(--color-shade);
   --shadow-item-sm: -3px 4px 0 0 var(--color-shade);
-  --drop-shadow-main: -1px 2px 2px rgb(240 96 149 / 0.45);
+  --drop-shadow-main: -1px 2px 2px rgb(54 17 31 / 0.35);
 }
 
 @layer base {

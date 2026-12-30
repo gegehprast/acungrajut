@@ -31,11 +31,13 @@ export async function attempt<T>(
 
     const state = sqlState(error)
     if (state === "23505") {
-      return err(new ConflictError("That value is already in use"))
+      return err(new ConflictError("Nilai ini sudah dipakai"))
     }
     if (state === "23503") {
       return err(
-        new ConflictError("This is still used elsewhere, or no longer exists"),
+        new ConflictError(
+          "Ini masih dipakai di tempat lain, atau sudah tidak ada",
+        ),
       )
     }
 

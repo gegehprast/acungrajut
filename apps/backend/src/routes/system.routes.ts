@@ -33,7 +33,7 @@ createRoute("GET", "/uploads/:path*")
   .handler(({ params, res }) => {
     const file = path.join(UPLOADS_DIR, params.path)
     if (!file.startsWith(UPLOADS_DIR + path.sep)) {
-      return res.notFound("File not found")
+      return res.notFound("Berkas tidak ditemukan")
     }
     return res
       .header("Cache-Control", "public, max-age=31536000, immutable")

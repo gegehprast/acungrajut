@@ -3,6 +3,7 @@ import { attempt } from "@/core/attempt"
 import { NotFoundError } from "@/core/errors"
 import { db } from "@/db/client"
 import {
+  customRequests,
   messages,
   orderItems,
   orders,
@@ -39,7 +40,7 @@ export const getDashboard = () =>
         order by d.day
       `,
     )
-    const [dailyRows, statusRows, [unread], lowStock, topProducts] =
+    const [dailyRows, statusRows, [unread], [requests], lowStock, topProducts] =
       await Promise.all([
         daily,
         db
@@ -54,6 +55,10 @@ export const getDashboard = () =>
           .from(messages)
           .where(eq(messages.read, false)),
         db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(customRequests)
+          .where(eq(customRequests.status, "new")),
+        db
           .select({
             productId: products.id,
             productName: products.name,
@@ -63,7 +68,7 @@ export const getDashboard = () =>
           .from(productVariants)
           .innerJoin(products, eq(products.id, productVariants.productId))
           .where(
-            sql`${products.status} = 'active' and ${productVariants.stock} <= ${lowStockThreshold}`,
+            sql`${products.status} = 'active' and not ${products.madeToOrder} and ${productVariants.stock} <= ${lowStockThreshold}`,
           )
           .orderBy(asc(productVariants.stock), asc(products.name))
           .limit(8),
@@ -92,6 +97,7 @@ export const getDashboard = () =>
       toShip: counts.get("processing") ?? 0,
       awaitingPayment: counts.get("pending_payment") ?? 0,
       unreadMessages: unread?.count ?? 0,
+      newRequests: requests?.count ?? 0,
       lowStock,
       topProducts,
     }
@@ -116,7 +122,7 @@ export const saveVoucher = (id: string | null, input: VoucherInput) =>
           .where(eq(vouchers.id, id))
           .returning()
       : await db.insert(vouchers).values(input).returning()
-    if (!row) throw new NotFoundError("Voucher not found")
+    if (!row) throw new NotFoundError("Voucher tidak ditemukan")
     return { id: row.id }
   })
 
@@ -150,7 +156,7 @@ export const saveShippingMethod = (
           .where(eq(shippingMethods.id, id))
           .returning()
       : await db.insert(shippingMethods).values(input).returning()
-    if (!row) throw new NotFoundError("Shipping method not found")
+    if (!row) throw new NotFoundError("Metode pengiriman tidak ditemukan")
     return { id: row.id }
   })
 

@@ -35,7 +35,7 @@ export const register = (input: {
       .onConflictDoNothing({ target: users.email })
       .returning()
     if (!user) {
-      throw new ConflictError("An account with this email already exists")
+      throw new ConflictError("Sudah ada akun dengan email ini")
     }
     return user
   })
@@ -55,7 +55,7 @@ export const login = (email: string, password: string) =>
     )
     if (!user || !valid) throw new InvalidCredentialsError()
     if (user.disabled) {
-      throw new InvalidCredentialsError("This account has been disabled")
+      throw new InvalidCredentialsError("Akun ini dinonaktifkan")
     }
     await redis.del(`ratelimit:login-account:${email}`)
     return user
@@ -77,10 +77,10 @@ export const requestPasswordReset = (email: string) =>
     )
     await enqueueEmail({
       to: user.email,
-      subject: "Reset your Acung Rajut password",
-      text: `Hi ${user.name},
+      subject: "Atur ulang kata sandi Acung Rajut",
+      text: `Halo ${user.name},
 
-Open this link to choose a new password. It works once and expires in an hour.
+Buka tautan ini untuk membuat kata sandi baru. Tautan hanya bisa dipakai sekali dan berlaku selama satu jam.
 
 ${config.APP_URL}/reset-password?token=${token}
 
@@ -115,7 +115,7 @@ export const changePassword = (
       !user ||
       !(await Bun.password.verify(currentPassword, user.passwordHash))
     ) {
-      throw new InvalidCredentialsError("Your current password is not correct")
+      throw new InvalidCredentialsError("Kata sandi Anda saat ini salah")
     }
     await db
       .update(users)

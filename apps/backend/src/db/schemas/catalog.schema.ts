@@ -60,6 +60,8 @@ export const products = pgTable(
     material: text().notNull().default(""),
     dimensions: text().notNull().default(""),
     weightGrams: integer().notNull().default(0),
+    /** Can be ordered without stock: then it is made for the customer */
+    madeToOrder: boolean().notNull().default(true),
     ...timestamps({ withTimezone: true }),
   },
   (t) => [

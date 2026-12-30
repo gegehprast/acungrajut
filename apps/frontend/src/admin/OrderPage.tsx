@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { useParams } from "react-router"
+import { Link, useParams } from "react-router"
 import { StatusBadge } from "@/components/StatusBadge"
 import {
   Button,
@@ -39,7 +39,7 @@ export function OrderPage() {
     <>
       <AdminHeader
         title={number}
-        back={{ to: "/admin/orders", label: "Orders" }}
+        back={{ to: "/admin/orders", label: "Pesanan" }}
       >
         {order.data && <StatusBadge status={order.data.status} />}
       </AdminHeader>
@@ -54,15 +54,17 @@ export function OrderPage() {
 function actionLabel(from: OrderStatus, to: OrderStatus): string {
   switch (to) {
     case "processing":
-      return "Confirm payment"
+      return "Konfirmasi pembayaran"
     case "pending_payment":
-      return "Reject proof"
+      return "Tolak bukti"
     case "shipped":
-      return "Mark as shipped"
+      return "Tandai dikirim"
     case "completed":
-      return "Mark as completed"
+      return "Tandai selesai"
     case "cancelled":
-      return from === "processing" ? "Cancel and refund" : "Cancel order"
+      return from === "processing"
+        ? "Batalkan dan kembalikan dana"
+        : "Batalkan pesanan"
     default:
       return statusLabels[to]
   }
@@ -80,7 +82,7 @@ function OrderDetails({ order }: { order: Order }) {
     <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
       <div className="space-y-6">
         {actions.length > 0 && (
-          <Card title="Next step">
+          <Card title="Langkah berikutnya">
             <div className="flex flex-wrap gap-3">
               {actions.map((status) => (
                 <Button
@@ -102,18 +104,18 @@ function OrderDetails({ order }: { order: Order }) {
         )}
 
         {order.hasPaymentProof && (
-          <Card title="Payment proof">
+          <Card title="Bukti pembayaran">
             <a href={proof} target="_blank" rel="noreferrer">
               <img
                 src={proof}
-                alt="Payment proof sent by the customer"
+                alt="Bukti pembayaran dari pelanggan"
                 className="max-h-96 rounded-lg border-2 border-secondary"
               />
             </a>
           </Card>
         )}
 
-        <Card title="Items">
+        <Card title="Barang">
           <ul className="space-y-4">
             {order.items.map((item) => (
               <li key={item.id} className="flex items-center gap-4">
@@ -128,7 +130,17 @@ function OrderDetails({ order }: { order: Order }) {
                     {item.variantName && `, ${item.variantName}`}
                   </p>
                   <p className="text-ink-soft">
-                    {item.sku}, {item.quantity} × {formatPrice(item.price)}
+                    {item.sku.startsWith("RC-") ? (
+                      <Link
+                        to={`/admin/custom/${item.sku}`}
+                        className="text-main-strong hover:underline"
+                      >
+                        {item.sku}
+                      </Link>
+                    ) : (
+                      item.sku
+                    )}
+                    , {item.quantity} × {formatPrice(item.price)}
                   </p>
                 </div>
                 <p className="font-medium">
@@ -140,7 +152,7 @@ function OrderDetails({ order }: { order: Order }) {
           <OrderTotals {...order} className="mt-5 ml-auto max-w-xs" />
         </Card>
 
-        <Card title="History">
+        <Card title="Riwayat">
           <ol className="space-y-3">
             {order.events.map((event) => (
               <li key={event.id}>
@@ -149,7 +161,7 @@ function OrderDetails({ order }: { order: Order }) {
                 </span>
                 <span className="text-ink-soft">
                   {" "}
-                  by {event.actor}, {formatDateTime(event.createdAt)}
+                  oleh {event.actor}, {formatDateTime(event.createdAt)}
                 </span>
                 {event.note && <p>{event.note}</p>}
               </li>
@@ -159,7 +171,7 @@ function OrderDetails({ order }: { order: Order }) {
       </div>
 
       <div className="space-y-6">
-        <Card title="Customer">
+        <Card title="Pelanggan">
           <p className="font-medium">{order.recipient}</p>
           <p>
             <a
@@ -179,27 +191,27 @@ function OrderDetails({ order }: { order: Order }) {
             <p className="mt-4 rounded-lg bg-blush px-4 py-3">“{order.note}”</p>
           )}
         </Card>
-        <Card title="Details">
+        <Card title="Rincian">
           <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 [&_dt]:text-ink-soft">
-            <dt>Placed</dt>
+            <dt>Dibuat</dt>
             <dd>{formatDateTime(order.createdAt)}</dd>
             {order.paidAt && (
               <>
-                <dt>Paid</dt>
+                <dt>Dibayar</dt>
                 <dd>{formatDateTime(order.paidAt)}</dd>
               </>
             )}
             {order.expiresAt && (
               <>
-                <dt>Pay before</dt>
+                <dt>Batas bayar</dt>
                 <dd>{formatDateTime(order.expiresAt)}</dd>
               </>
             )}
-            <dt>Shipping</dt>
+            <dt>Pengiriman</dt>
             <dd>{order.shippingMethod}</dd>
             {order.trackingNumber && (
               <>
-                <dt>Tracking</dt>
+                <dt>Nomor resi</dt>
                 <dd>{order.trackingNumber}</dd>
               </>
             )}
@@ -244,7 +256,7 @@ function ActionForm({
           },
         }),
       )
-      showToast("The order was updated")
+      showToast("Pesanan sudah diperbarui")
       onClose()
     } finally {
       client.invalidateQueries({ queryKey: ["admin"] })
@@ -258,26 +270,26 @@ function ActionForm({
           <>
             {status === "cancelled" && (
               <p>
-                The items go back in stock.
+                Barang dari stok dikembalikan ke stok.
                 {order.paidAt &&
-                  " Transfer the money back yourself: it isn't refunded automatically."}
+                  " Kembalikan uangnya secara manual, karena tidak ada pengembalian otomatis."}
               </p>
             )}
             {status === "shipped" && (
               <Input
-                label="Tracking number"
+                label="Nomor resi"
                 name="trackingNumber"
-                hint="Sent to the customer by email"
+                hint="Dikirim ke pelanggan lewat email"
               />
             )}
             <Textarea
-              label={customerSeesNote ? "Reason" : "Note (optional)"}
+              label={customerSeesNote ? "Alasan" : "Catatan (opsional)"}
               name="note"
               rows={3}
               hint={
                 customerSeesNote
-                  ? "Sent to the customer by email"
-                  : "Visible to the customer on the order page"
+                  ? "Dikirim ke pelanggan lewat email"
+                  : "Terlihat oleh pelanggan di halaman pesanan"
               }
             />
             <Button

@@ -8,6 +8,20 @@
             "when": 1798621336397,
             "tag": "0000_init",
             "breakpoints": true
+        },
+        {
+            "idx": 1,
+            "version": "7",
+            "when": 1798624169485,
+            "tag": "0001_custom_requests",
+            "breakpoints": true
+        },
+        {
+            "idx": 2,
+            "version": "7",
+            "when": 1798624169789,
+            "tag": "0002_indonesian_demo",
+            "breakpoints": true
         }
     ]
 }

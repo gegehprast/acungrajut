@@ -34,13 +34,13 @@ export function OrdersPage() {
 
   return (
     <>
-      <AdminHeader title="Orders" />
+      <AdminHeader title="Pesanan" />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <FilterTabs
           value={list.filter}
           onChange={list.setFilter}
           options={[
-            { value: "", label: "All" },
+            { value: "", label: "Semua" },
             ...Object.entries(statusLabels).map(([value, label]) => ({
               value,
               label,
@@ -50,15 +50,22 @@ export function OrdersPage() {
         <SearchBox
           value={list.search}
           onChange={list.setSearch}
-          placeholder="Number, name, email or phone"
+          placeholder="Nomor, nama, email, telepon"
         />
       </div>
       <QueryView query={orders}>
         {({ items, total, page, pageSize }) => (
           <>
             <Table
-              head={["Order", "Customer", "Placed", "Items", "Total", "Status"]}
-              empty={items.length === 0 && "No orders here."}
+              head={[
+                "Pesanan",
+                "Pelanggan",
+                "Dibuat",
+                "Jumlah",
+                "Total",
+                "Status",
+              ]}
+              empty={items.length === 0 && "Tidak ada pesanan di sini."}
             >
               {items.map((order) => (
                 <tr key={order.id} className="hover:bg-blush/60">

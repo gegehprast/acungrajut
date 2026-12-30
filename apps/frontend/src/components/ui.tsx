@@ -24,6 +24,9 @@ const buttonVariants = {
   secondary: "border-2 border-secondary bg-white text-ink hover:bg-blush",
   danger: "border-2 border-red-200 bg-white text-red-700 hover:bg-red-50",
   ghost: "text-main-strong hover:bg-blush",
+  /** For the dark pink areas */
+  light: "bg-white text-main-dark hover:bg-blush",
+  outline: "border-2 border-white text-white hover:bg-white/15",
 }
 const buttonSizes = {
   sm: "gap-1.5 px-3 py-1.5 text-sm",
@@ -109,7 +112,7 @@ export function Form({
       setError(
         cause instanceof ApiError
           ? cause
-          : new ApiError("Something went wrong. Please try again.", 0),
+          : new ApiError("Terjadi kesalahan. Silakan coba lagi.", 0),
       )
     } finally {
       setBusy(false)
@@ -289,7 +292,7 @@ export function Loading({ className = "py-24" }: { className?: string }) {
   return (
     <output className={`flex justify-center ${className}`}>
       <span className="size-9 animate-spin rounded-full border-4 border-secondary border-t-main-strong" />
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">Memuat</span>
     </output>
   )
 }
@@ -305,14 +308,14 @@ export function ErrorMessage({
   return (
     <div className="mx-auto max-w-md py-20 text-center">
       <h2 className="text-2xl font-semibold">
-        {notFound ? "We couldn't find that" : "That didn't work"}
+        {notFound ? "Tidak ditemukan" : "Tidak berhasil"}
       </h2>
       <p className="mt-2 text-ink-soft">
-        {error instanceof Error ? error.message : "Something went wrong."}
+        {error instanceof Error ? error.message : "Terjadi kesalahan."}
       </p>
       {retry && !notFound && (
         <Button className="mt-6" onClick={retry}>
-          Try again
+          Coba lagi
         </Button>
       )}
     </div>
@@ -353,7 +356,7 @@ export function Toasts() {
           {toast.message}
           <button
             type="button"
-            aria-label="Dismiss"
+            aria-label="Tutup"
             onClick={() => dismissToast(toast.id)}
           >
             <Icon name="close" className="size-4" />
@@ -383,7 +386,7 @@ export function Photo({
       <div
         className={`flex items-center justify-center bg-blush text-main ${className}`}
       >
-        <Icon name="bag" className="size-1/4" strokeWidth={1.5} />
+        <Icon name="image" className="size-1/4" strokeWidth={1.5} />
       </div>
     )
   }
@@ -451,7 +454,7 @@ export function Pagination({
   if (pages <= 1) return null
   return (
     <nav
-      aria-label="Pages"
+      aria-label="Halaman"
       className="mt-8 flex items-center justify-center gap-4"
     >
       <Button
@@ -460,10 +463,10 @@ export function Pagination({
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
       >
-        <Icon name="left" className="size-4" /> Previous
+        <Icon name="left" className="size-4" /> Sebelumnya
       </Button>
       <span>
-        Page {page} of {pages}
+        Halaman {page} dari {pages}
       </span>
       <Button
         variant="secondary"
@@ -471,7 +474,7 @@ export function Pagination({
         disabled={page >= pages}
         onClick={() => onChange(page + 1)}
       >
-        Next <Icon name="right" className="size-4" />
+        Berikutnya <Icon name="right" className="size-4" />
       </Button>
     </nav>
   )
@@ -509,7 +512,7 @@ export function Modal({
           <h2 className="text-2xl font-semibold">{title}</h2>
           <button
             type="button"
-            aria-label="Close"
+            aria-label="Tutup"
             onClick={() => dialog.current?.close()}
           >
             <Icon name="close" className="size-6" />

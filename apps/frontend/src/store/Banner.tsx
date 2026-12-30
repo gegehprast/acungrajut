@@ -102,7 +102,7 @@ export function Banner({ slides }: { slides: Schemas["Image"][] }) {
       viewBox="0 0 400 186.691"
       fill="none"
       aria-hidden="true"
-      className="absolute top-0 -right-[10rem] h-full text-secondary md:-right-[13rem] xl:right-0"
+      className="absolute top-0 -right-[10rem] h-full text-main-light md:-right-[13rem] xl:right-0"
     >
       <path d={bannerDark[0]} fill="var(--color-main)">
         <Morph shapes={bannerDark} seconds={20} />
@@ -131,13 +131,12 @@ export function Banner({ slides }: { slides: Schemas["Image"][] }) {
 
       {current && (
         <>
-          <g clipPath="url(#banner-photo-shape)">
-            <Frame fill="url(#banner-photo)" />
-          </g>
-          {/* The frame swaps its color where it crosses the two pinks */}
-          <Frame color="var(--color-secondary)" />
-          <g mask="url(#banner-light)">
-            <Frame color="var(--color-main)" />
+          {/* Smaller and lower on small screens, to stay clear of the text */}
+          <g className="max-lg:[transform:translate(317px,136px)_scale(0.66)_translate(-317px,-120px)]">
+            <g clipPath="url(#banner-photo-shape)">
+              <Frame fill="url(#banner-photo)" />
+            </g>
+            <Frame color="var(--color-secondary)" />
           </g>
           <defs>
             <pattern

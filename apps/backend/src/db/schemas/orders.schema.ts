@@ -154,6 +154,8 @@ export const orderItems = pgTable(
     imageId: uuid(),
     price: integer().notNull(),
     quantity: integer().notNull(),
+    /** How many of these came out of stock; the rest is made to order */
+    fromStock: integer().notNull().default(0),
   },
   (t) => [index().on(t.orderId)],
 )

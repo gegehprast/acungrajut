@@ -23,15 +23,15 @@ import {
 type Voucher = Schemas["Voucher"]
 
 const types: Record<Voucher["type"], string> = {
-  percent: "Percentage off",
-  fixed: "Amount off",
-  free_shipping: "Free shipping",
+  percent: "Potongan persen",
+  fixed: "Potongan rupiah",
+  free_shipping: "Gratis ongkir",
 }
 
 function describe({ type, value, maxDiscount }: Voucher): string {
-  if (type === "free_shipping") return "Free shipping"
-  if (type === "fixed") return `${formatPrice(value)} off`
-  return `${value}% off${maxDiscount ? `, up to ${formatPrice(maxDiscount)}` : ""}`
+  if (type === "free_shipping") return "Gratis ongkir"
+  if (type === "fixed") return `Potongan ${formatPrice(value)}`
+  return `Potongan ${value}%${maxDiscount ? `, maksimal ${formatPrice(maxDiscount)}` : ""}`
 }
 
 function state(voucher: Voucher): {
@@ -39,17 +39,17 @@ function state(voucher: Voucher): {
   tone: "green" | "neutral" | "amber"
 } {
   const now = Date.now()
-  if (!voucher.active) return { label: "Off", tone: "neutral" }
+  if (!voucher.active) return { label: "Nonaktif", tone: "neutral" }
   if (voucher.endsAt && Date.parse(voucher.endsAt) <= now) {
-    return { label: "Ended", tone: "neutral" }
+    return { label: "Berakhir", tone: "neutral" }
   }
   if (voucher.usageLimit && voucher.usedCount >= voucher.usageLimit) {
-    return { label: "Used up", tone: "neutral" }
+    return { label: "Habis terpakai", tone: "neutral" }
   }
   if (voucher.startsAt && Date.parse(voucher.startsAt) > now) {
-    return { label: "Scheduled", tone: "amber" }
+    return { label: "Terjadwal", tone: "amber" }
   }
-  return { label: "Active", tone: "green" }
+  return { label: "Aktif", tone: "green" }
 }
 
 export function VouchersPage() {
@@ -64,14 +64,22 @@ export function VouchersPage() {
 
   return (
     <>
-      <AdminHeader title="Vouchers">
-        <Button onClick={() => setEditing("new")}>Add a voucher</Button>
+      <AdminHeader title="Voucher">
+        <Button onClick={() => setEditing("new")}>Tambah voucher</Button>
       </AdminHeader>
       <QueryView query={vouchers}>
         {(items) => (
           <Table
-            head={["Code", "Gives", "Minimum order", "Used", "Ends", "", " "]}
-            empty={items.length === 0 && "No vouchers yet."}
+            head={[
+              "Kode",
+              "Potongan",
+              "Belanja minimal",
+              "Terpakai",
+              "Berakhir",
+              "",
+              " ",
+            ]}
+            empty={items.length === 0 && "Belum ada voucher."}
           >
             {items.map((voucher) => {
               const { label, tone } = state(voucher)
@@ -82,14 +90,14 @@ export function VouchersPage() {
                   <td>
                     {voucher.minSubtotal > 0
                       ? formatPrice(voucher.minSubtotal)
-                      : "None"}
+                      : "Tidak ada"}
                   </td>
                   <td>
                     {voucher.usedCount}
-                    {voucher.usageLimit && ` of ${voucher.usageLimit}`}
+                    {voucher.usageLimit && ` dari ${voucher.usageLimit}`}
                   </td>
                   <td className="whitespace-nowrap">
-                    {voucher.endsAt ? formatDate(voucher.endsAt) : "Never"}
+                    {voucher.endsAt ? formatDate(voucher.endsAt) : "Tidak ada"}
                   </td>
                   <td>
                     <Badge tone={tone}>{label}</Badge>
@@ -101,10 +109,10 @@ export function VouchersPage() {
                         size="sm"
                         onClick={() => setEditing(voucher)}
                       >
-                        Edit
+                        Ubah
                       </Button>
                       <DeleteButton
-                        what={`the voucher ${voucher.code}`}
+                        what={`voucher ${voucher.code}`}
                         onDelete={async () => {
                           await unwrap(
                             api.DELETE("/api/admin/vouchers/{id}", {
@@ -176,24 +184,24 @@ function VoucherForm({
         : api.POST("/api/admin/vouchers", { body }),
     )
     await onSaved()
-    showToast("The voucher was saved")
+    showToast("Voucher sudah disimpan")
     onClose()
   }
 
   return (
-    <Modal title={voucher ? "Edit voucher" : "New voucher"} onClose={onClose}>
+    <Modal title={voucher ? "Ubah voucher" : "Voucher baru"} onClose={onClose}>
       <Form onSubmit={submit} className="space-y-5">
         {(busy) => (
           <>
             <Input
-              label="Code"
+              label="Kode"
               name="code"
               defaultValue={voucher?.code}
-              hint="What customers enter at checkout"
+              hint="Diisi pelanggan saat checkout"
             />
             <div className="grid grid-cols-2 gap-4">
               <Select
-                label="Type"
+                label="Jenis"
                 value={type}
                 onChange={({ target }) =>
                   setType(target.value as Voucher["type"])
@@ -207,7 +215,7 @@ function VoucherForm({
               </Select>
               {type !== "free_shipping" && (
                 <Input
-                  label={type === "percent" ? "Percent" : "Amount in rupiah"}
+                  label={type === "percent" ? "Persen" : "Jumlah rupiah"}
                   name="value"
                   type="number"
                   min={0}
@@ -216,43 +224,43 @@ function VoucherForm({
               )}
               {type === "percent" && (
                 <Input
-                  label="Largest discount"
+                  label="Potongan maksimal"
                   name="maxDiscount"
                   type="number"
                   min={0}
                   defaultValue={voucher?.maxDiscount ?? ""}
-                  hint="Optional"
+                  hint="Opsional"
                 />
               )}
               <Input
-                label="Minimum order"
+                label="Belanja minimal"
                 name="minSubtotal"
                 type="number"
                 min={0}
                 defaultValue={voucher?.minSubtotal ?? 0}
               />
               <Input
-                label="Total uses"
+                label="Batas pemakaian"
                 name="usageLimit"
                 type="number"
                 min={1}
                 defaultValue={voucher?.usageLimit ?? ""}
-                hint="Empty for unlimited"
+                hint="Kosongkan kalau tanpa batas"
               />
             </div>
             <Input
-              label="Starts"
+              label="Mulai"
               name="startsAt"
               type="datetime-local"
               defaultValue={toLocalInput(voucher?.startsAt)}
-              hint="Optional"
+              hint="Opsional"
             />
             <Input
-              label="Ends"
+              label="Berakhir"
               name="endsAt"
               type="datetime-local"
               defaultValue={toLocalInput(voucher?.endsAt)}
-              hint="Optional"
+              hint="Opsional"
             />
             <label className="flex items-center gap-2.5">
               <input
@@ -261,10 +269,10 @@ function VoucherForm({
                 defaultChecked={voucher?.active ?? true}
                 className="size-5 accent-main-strong"
               />
-              Can be used
+              Bisa dipakai
             </label>
             <Button type="submit" busy={busy}>
-              Save voucher
+              Simpan voucher
             </Button>
           </>
         )}

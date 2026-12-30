@@ -22,13 +22,13 @@ export function StorePhotosPage() {
 
   return (
     <>
-      <AdminHeader title="Banner & gallery" />
+      <AdminHeader title="Banner & galeri" />
       <div className="space-y-6">
         <QueryView query={home}>
           {({ slides }) => (
             <PhotoSection
-              title="Home page banner"
-              description="These photos take turns in the animated frame. Change which part is visible under Media."
+              title="Banner beranda"
+              description="Foto-foto ini bergantian di bingkai animasi. Atur bagian yang terlihat di menu Foto."
               queryKey="home"
               initial={slides.map((image) => ({ image, caption: "" }))}
               save={(photos) =>
@@ -44,7 +44,7 @@ export function StorePhotosPage() {
         <QueryView query={gallery}>
           {(items) => (
             <PhotoSection
-              title="Gallery"
+              title="Galeri"
               captions
               queryKey="gallery"
               initial={items}
@@ -91,7 +91,7 @@ function PhotoSection({
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: [queryKey] })
       setEdited(null)
-      showToast(`${title} was saved`)
+      showToast(`${title} sudah disimpan`)
     },
     onError: showError,
   })
@@ -109,7 +109,7 @@ function PhotoSection({
         busy={mutation.isPending}
         onClick={() => edited && mutation.mutate(edited)}
       >
-        Save {title.toLowerCase()}
+        Simpan {title.toLowerCase()}
       </Button>
     </Card>
   )

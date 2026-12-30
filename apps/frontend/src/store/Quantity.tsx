@@ -18,10 +18,10 @@ export function Quantity({
       disabled={disabled}
       className="inline-flex items-center overflow-hidden rounded-lg border-2 border-secondary bg-white"
     >
-      <legend className="sr-only">Quantity</legend>
+      <legend className="sr-only">Jumlah</legend>
       <button
         type="button"
-        aria-label="One less"
+        aria-label="Kurangi satu"
         className={button}
         disabled={value <= 1}
         onClick={() => onChange(value - 1)}
@@ -31,7 +31,7 @@ export function Quantity({
       <output className="min-w-8 text-center font-medium">{value}</output>
       <button
         type="button"
-        aria-label="One more"
+        aria-label="Tambah satu"
         className={button}
         disabled={value >= max}
         onClick={() => onChange(value + 1)}

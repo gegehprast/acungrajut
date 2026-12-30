@@ -23,16 +23,22 @@ export function ShippingPage() {
 
   return (
     <>
-      <AdminHeader title="Shipping">
-        <Button onClick={() => setEditing("new")}>Add a method</Button>
+      <AdminHeader title="Pengiriman">
+        <Button onClick={() => setEditing("new")}>Tambah metode</Button>
       </AdminHeader>
       <QueryView query={methods}>
         {(items) => (
           <Table
-            head={["Name", "First kilogram", "Each further kilogram", "", " "]}
+            head={[
+              "Nama",
+              "Kilogram pertama",
+              "Tiap kilogram berikutnya",
+              "",
+              " ",
+            ]}
             empty={
               items.length === 0 &&
-              "Without a shipping method, customers can't check out."
+              "Tanpa metode pengiriman, pelanggan tidak bisa checkout."
             }
           >
             {items.map((method) => (
@@ -47,7 +53,7 @@ export function ShippingPage() {
                 <td>{formatPrice(method.pricePerKg)}</td>
                 <td>
                   <Badge tone={method.active ? "green" : "neutral"}>
-                    {method.active ? "Offered" : "Off"}
+                    {method.active ? "Aktif" : "Nonaktif"}
                   </Badge>
                 </td>
                 <td>
@@ -57,7 +63,7 @@ export function ShippingPage() {
                       size="sm"
                       onClick={() => setEditing(method)}
                     >
-                      Edit
+                      Ubah
                     </Button>
                     <DeleteButton
                       what={method.name}
@@ -115,27 +121,27 @@ function MethodForm({
         : api.POST("/api/admin/shipping-methods", { body }),
     )
     await onSaved()
-    showToast("The shipping method was saved")
+    showToast("Metode pengiriman sudah disimpan")
     onClose()
   }
   return (
     <Modal
-      title={method ? "Edit shipping method" : "New shipping method"}
+      title={method ? "Ubah metode pengiriman" : "Metode pengiriman baru"}
       onClose={onClose}
     >
       <Form onSubmit={submit} className="space-y-5">
         {(busy) => (
           <>
-            <Input label="Name" name="name" defaultValue={method?.name} />
+            <Input label="Nama" name="name" defaultValue={method?.name} />
             <Input
-              label="Description"
+              label="Keterangan"
               name="description"
-              placeholder="2 to 4 working days"
+              placeholder="2 sampai 4 hari kerja"
               defaultValue={method?.description}
             />
             <div className="grid grid-cols-2 gap-4">
               <Input
-                label="First kilogram"
+                label="Kilogram pertama"
                 name="basePrice"
                 type="number"
                 min={0}
@@ -143,7 +149,7 @@ function MethodForm({
                 defaultValue={method?.basePrice}
               />
               <Input
-                label="Each further kilogram"
+                label="Tiap kilogram berikutnya"
                 name="pricePerKg"
                 type="number"
                 min={0}
@@ -152,12 +158,12 @@ function MethodForm({
               />
             </div>
             <Input
-              label="Position"
+              label="Urutan"
               name="position"
               type="number"
               min={0}
               defaultValue={method?.position ?? 0}
-              hint="The lowest number is selected by default"
+              hint="Angka terkecil dipilih otomatis"
             />
             <label className="flex items-center gap-2.5">
               <input
@@ -166,10 +172,10 @@ function MethodForm({
                 defaultChecked={method?.active ?? true}
                 className="size-5 accent-main-strong"
               />
-              Offer at checkout
+              Tawarkan saat checkout
             </label>
             <Button type="submit" busy={busy}>
-              Save method
+              Simpan metode
             </Button>
           </>
         )}

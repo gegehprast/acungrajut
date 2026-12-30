@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link, Navigate, useNavigate } from "react-router"
-import { StatusBadge } from "@/components/StatusBadge"
+import { CustomStatusBadge, StatusBadge } from "@/components/StatusBadge"
 import {
   Badge,
   Button,
@@ -14,7 +14,7 @@ import {
   Textarea,
 } from "@/components/ui"
 import { api, type Schemas, unwrap } from "@/lib/api"
-import { formatDate, formatPrice, plural } from "@/lib/format"
+import { formatDate, formatPrice } from "@/lib/format"
 import { useLogout, useSession, useTitle } from "@/lib/hooks"
 import { showError, showToast } from "@/lib/toast"
 import { Container, PageHeader } from "./Layout"
@@ -29,7 +29,7 @@ export const useAddresses = (enabled: boolean) =>
 type Address = NonNullable<ReturnType<typeof useAddresses>["data"]>[number]
 
 export function AccountPage() {
-  useTitle("Your account")
+  useTitle("Akun Anda")
   const { data } = useSession()
   const logout = useLogout()
   const navigate = useNavigate()
@@ -39,12 +39,12 @@ export function AccountPage() {
 
   return (
     <>
-      <PageHeader title={`Hi, ${user.name}`} />
+      <PageHeader title={`Halo, ${user.name}`} />
       <Container className="max-w-5xl space-y-14">
         <div className="flex flex-wrap justify-end gap-3">
           {user.role !== "customer" && (
             <ButtonLink to="/admin" size="sm">
-              Open admin panel
+              Buka panel admin
             </ButtonLink>
           )}
           <Button
@@ -55,10 +55,11 @@ export function AccountPage() {
               logout.mutate(undefined, { onSuccess: () => navigate("/") })
             }
           >
-            Sign out
+            Keluar
           </Button>
         </div>
         <Orders />
+        <CustomRequests />
         <Addresses />
         <Profile user={user} />
       </Container>
@@ -75,11 +76,11 @@ function Orders() {
   })
   return (
     <section>
-      <h2 className={heading}>Orders</h2>
+      <h2 className={heading}>Pesanan</h2>
       <QueryView query={orders}>
         {(items) =>
           items.length === 0 ? (
-            <p className="text-ink-soft">You haven't ordered anything yet.</p>
+            <p className="text-ink-soft">Anda belum pernah memesan.</p>
           ) : (
             <ul className="space-y-3">
               {items.map((order) => (
@@ -90,8 +91,7 @@ function Orders() {
                   >
                     <span className="font-semibold">{order.number}</span>
                     <span className="text-ink-soft">
-                      {formatDate(order.createdAt)},{" "}
-                      {plural(order.itemCount, "item")}
+                      {formatDate(order.createdAt)}, {order.itemCount} barang
                     </span>
                     <span className="ml-auto">{formatPrice(order.total)}</span>
                     <StatusBadge status={order.status} />
@@ -106,6 +106,39 @@ function Orders() {
   )
 }
 
+function CustomRequests() {
+  const { data } = useQuery({
+    queryKey: ["custom-requests"],
+    queryFn: () => unwrap(api.GET("/api/custom-requests")),
+  })
+  if (!data?.length) return null
+  return (
+    <section>
+      <h2 className={heading}>Permintaan custom</h2>
+      <ul className="space-y-3">
+        {data.map((request) => (
+          <li key={request.id}>
+            <Link
+              to={`/custom/${request.number}`}
+              className="flex items-center gap-6 rounded-lg border-2 border-secondary px-5 py-4 hover:bg-blush"
+            >
+              <span className="whitespace-nowrap font-semibold">
+                {request.number}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-ink-soft max-sm:hidden">
+                {request.description}
+              </span>
+              <span className="ml-auto">
+                <CustomStatusBadge status={request.status} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Addresses() {
   const client = useQueryClient()
   const addresses = useAddresses(true)
@@ -113,7 +146,7 @@ function Addresses() {
   const refresh = () => client.invalidateQueries({ queryKey: ["addresses"] })
 
   async function remove(id: string) {
-    if (!confirm("Delete this address?")) return
+    if (!confirm("Hapus alamat ini?")) return
     try {
       await unwrap(
         api.DELETE("/api/account/addresses/{id}", { params: { path: { id } } }),
@@ -126,7 +159,7 @@ function Addresses() {
 
   return (
     <section>
-      <h2 className={heading}>Addresses</h2>
+      <h2 className={heading}>Alamat</h2>
       <QueryView query={addresses}>
         {(items) => (
           <ul className="grid gap-4 sm:grid-cols-2">
@@ -137,7 +170,7 @@ function Addresses() {
               >
                 <p className="flex items-center gap-2 font-semibold">
                   {address.label}
-                  {address.isDefault && <Badge tone="pink">Default</Badge>}
+                  {address.isDefault && <Badge tone="pink">Utama</Badge>}
                 </p>
                 <p className="mt-1 text-ink-soft">
                   {address.recipient}, {address.phone}
@@ -152,14 +185,14 @@ function Addresses() {
                     size="sm"
                     onClick={() => setEditing(address)}
                   >
-                    Edit
+                    Ubah
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => remove(address.id)}
                   >
-                    Delete
+                    Hapus
                   </Button>
                 </div>
               </li>
@@ -172,7 +205,7 @@ function Addresses() {
         className="mt-5"
         onClick={() => setEditing("new")}
       >
-        Add an address
+        Tambah alamat
       </Button>
       {editing && (
         <AddressForm
@@ -219,46 +252,50 @@ function AddressForm({
     onSaved()
   }
   return (
-    <Modal title={address ? "Edit address" : "New address"} onClose={onClose}>
+    <Modal title={address ? "Ubah alamat" : "Alamat baru"} onClose={onClose}>
       <Form onSubmit={submit} className="space-y-4">
         {(busy) => (
           <>
             <Input
-              label="Name for this address"
+              label="Nama alamat ini"
               name="label"
-              placeholder="Home, office..."
+              placeholder="Rumah, kantor..."
               defaultValue={address?.label}
             />
             <Input
-              label="Recipient"
+              label="Penerima"
               name="recipient"
               autoComplete="name"
               defaultValue={address?.recipient}
             />
             <Input
-              label="Phone"
+              label="Nomor telepon"
               name="phone"
               type="tel"
               autoComplete="tel"
               defaultValue={address?.phone}
             />
             <Textarea
-              label="Street address"
+              label="Alamat lengkap"
               name="line"
               rows={2}
               autoComplete="street-address"
               defaultValue={address?.line}
             />
             <div className="grid grid-cols-2 gap-4">
-              <Input label="City" name="city" defaultValue={address?.city} />
               <Input
-                label="Province"
+                label="Kota/Kabupaten"
+                name="city"
+                defaultValue={address?.city}
+              />
+              <Input
+                label="Provinsi"
                 name="province"
                 defaultValue={address?.province}
               />
             </div>
             <Input
-              label="Postal code"
+              label="Kode pos"
               name="postalCode"
               inputMode="numeric"
               defaultValue={address?.postalCode}
@@ -270,10 +307,10 @@ function AddressForm({
                 defaultChecked={address?.isDefault}
                 className="size-5 accent-main-strong"
               />
-              Use by default
+              Jadikan alamat utama
             </label>
             <Button type="submit" busy={busy}>
-              Save address
+              Simpan alamat
             </Button>
           </>
         )}
@@ -289,7 +326,7 @@ function Profile({ user }: { user: Schemas["Me"] }) {
   return (
     <section className="grid gap-12 md:grid-cols-2">
       <div>
-        <h2 className={heading}>Your details</h2>
+        <h2 className={heading}>Data Anda</h2>
         <Form
           className="space-y-5"
           onSubmit={async ({ name = "", phone = "" }) => {
@@ -297,34 +334,34 @@ function Profile({ user }: { user: Schemas["Me"] }) {
               api.PUT("/api/account/profile", { body: { name, phone } }),
             )
             client.setQueryData(["session"], { user: updated })
-            showToast("Your details were saved")
+            showToast("Data Anda sudah disimpan")
           }}
         >
           {(busy) => (
             <>
               <Input label="Email" value={user.email} disabled readOnly />
               <Input
-                label="Name"
+                label="Nama"
                 name="name"
                 autoComplete="name"
                 defaultValue={user.name}
               />
               <Input
-                label="Phone"
+                label="Nomor telepon"
                 name="phone"
                 type="tel"
                 autoComplete="tel"
                 defaultValue={user.phone}
               />
               <Button type="submit" busy={busy}>
-                Save details
+                Simpan data
               </Button>
             </>
           )}
         </Form>
       </div>
       <div>
-        <h2 className={heading}>Password</h2>
+        <h2 className={heading}>Kata sandi</h2>
         <Form
           key={passwordForm}
           className="space-y-5"
@@ -335,26 +372,26 @@ function Profile({ user }: { user: Schemas["Me"] }) {
               }),
             )
             setPasswordForm((value) => value + 1)
-            showToast("Your password was changed")
+            showToast("Kata sandi Anda sudah diubah")
           }}
         >
           {(busy) => (
             <>
               <Input
-                label="Current password"
+                label="Kata sandi saat ini"
                 name="currentPassword"
                 type="password"
                 autoComplete="current-password"
               />
               <Input
-                label="New password"
+                label="Kata sandi baru"
                 name="newPassword"
                 type="password"
                 autoComplete="new-password"
-                hint="At least 8 characters. Other devices are signed out."
+                hint="Minimal 8 karakter. Perangkat lain akan dikeluarkan."
               />
               <Button type="submit" busy={busy}>
-                Change password
+                Ubah kata sandi
               </Button>
             </>
           )}

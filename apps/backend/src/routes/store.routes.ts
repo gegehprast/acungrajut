@@ -98,6 +98,7 @@ createRoute("GET", "/api/products/:slug")
         material: z.string(),
         dimensions: z.string(),
         weightGrams: z.number(),
+        madeToOrder: z.boolean(),
         category: z.object({ name: z.string(), slug: z.string() }).nullable(),
         images: z.array(ImageSchema),
         variants: z.array(

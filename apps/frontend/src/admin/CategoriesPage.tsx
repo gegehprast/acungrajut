@@ -9,7 +9,7 @@ import {
   Textarea,
 } from "@/components/ui"
 import { api, type Schemas, unwrap } from "@/lib/api"
-import { plural, slugify } from "@/lib/format"
+import { slugify } from "@/lib/format"
 import { useStorefront } from "@/lib/hooks"
 import { showToast } from "@/lib/toast"
 import { AdminHeader, DeleteButton, Table, toNumber } from "./parts"
@@ -24,20 +24,20 @@ export function CategoriesPage() {
 
   return (
     <>
-      <AdminHeader title="Categories">
-        <Button onClick={() => setEditing("new")}>Add a category</Button>
+      <AdminHeader title="Kategori">
+        <Button onClick={() => setEditing("new")}>Tambah kategori</Button>
       </AdminHeader>
       <QueryView query={storefront}>
         {({ categories }) => (
           <Table
-            head={["Name", "Web address", "For sale", ""]}
-            empty={categories.length === 0 && "No categories yet."}
+            head={["Nama", "Alamat web", "Dijual", ""]}
+            empty={categories.length === 0 && "Belum ada kategori."}
           >
             {categories.map((category) => (
               <tr key={category.id}>
                 <td className="font-medium">{category.name}</td>
                 <td>{category.slug}</td>
-                <td>{plural(category.productCount, "product")}</td>
+                <td>{category.productCount} barang</td>
                 <td>
                   <div className="flex justify-end gap-2">
                     <Button
@@ -45,10 +45,10 @@ export function CategoriesPage() {
                       size="sm"
                       onClick={() => setEditing(category)}
                     >
-                      Edit
+                      Ubah
                     </Button>
                     <DeleteButton
-                      what={`the category ${category.name}`}
+                      what={`kategori ${category.name}`}
                       onDelete={async () => {
                         await unwrap(
                           api.DELETE("/api/admin/categories/{id}", {
@@ -101,40 +101,40 @@ function CategoryForm({
         : api.POST("/api/admin/categories", { body }),
     )
     await onSaved()
-    showToast("The category was saved")
+    showToast("Kategori sudah disimpan")
     onClose()
   }
   return (
     <Modal
-      title={category ? "Edit category" : "New category"}
+      title={category ? "Ubah kategori" : "Kategori baru"}
       onClose={onClose}
     >
       <Form onSubmit={submit} className="space-y-5">
         {(busy) => (
           <>
-            <Input label="Name" name="name" defaultValue={category?.name} />
+            <Input label="Nama" name="name" defaultValue={category?.name} />
             <Input
-              label="Web address"
+              label="Alamat web"
               name="slug"
               defaultValue={category?.slug}
-              hint="Leave empty to use the name"
+              hint="Kosongkan untuk memakai nama"
             />
             <Textarea
-              label="Description"
+              label="Deskripsi"
               name="description"
               rows={3}
               defaultValue={category?.description}
             />
             <Input
-              label="Position"
+              label="Urutan"
               name="position"
               type="number"
               min={0}
               defaultValue={category?.position ?? 0}
-              hint="Lower numbers come first"
+              hint="Angka kecil tampil lebih dulu. Kategori tanpa barang tidak tampil di toko."
             />
             <Button type="submit" busy={busy}>
-              Save category
+              Simpan kategori
             </Button>
           </>
         )}

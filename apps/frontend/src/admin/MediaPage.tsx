@@ -21,21 +21,23 @@ export function MediaPage() {
   const [editing, setEditing] = useState<Media | null>(null)
   return (
     <>
-      <AdminHeader title="Media">
+      <AdminHeader title="Foto">
         <UploadButton />
       </AdminHeader>
       <div className="mb-5">
         <SearchBox
           value={search}
           onChange={setSearch}
-          placeholder="Search descriptions"
+          placeholder="Cari deskripsi"
         />
       </div>
       <QueryView query={media}>
         {({ items, total, page, pageSize }) => (
           <>
             {items.length === 0 && (
-              <p className="py-12 text-center text-ink-soft">No photos here.</p>
+              <p className="py-12 text-center text-ink-soft">
+                Tidak ada foto di sini.
+              </p>
             )}
             <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
               {items.map((item) => (
@@ -88,12 +90,12 @@ function MediaForm({ media, onClose }: { media: Media; onClose: () => void }) {
   }
 
   return (
-    <Modal title="Edit photo" wide onClose={onClose}>
+    <Modal title="Ubah foto" wide onClose={onClose}>
       <div className="grid gap-8 md:grid-cols-2">
         <div>
           <button
             type="button"
-            aria-label="Choose the most important spot"
+            aria-label="Pilih bagian terpenting"
             onClick={pickFocus}
             className="relative mx-auto block w-fit cursor-crosshair"
           >
@@ -121,7 +123,7 @@ function MediaForm({ media, onClose }: { media: Media; onClose: () => void }) {
                 },
               }),
             )
-            showToast("The photo was saved")
+            showToast("Foto sudah disimpan")
             onClose()
             refresh()
           }}
@@ -129,28 +131,28 @@ function MediaForm({ media, onClose }: { media: Media; onClose: () => void }) {
           {(busy) => (
             <>
               <div>
-                <p className="mb-1.5 font-medium">In the shop's lists</p>
+                <p className="mb-1.5 font-medium">Di daftar barang</p>
                 <Photo
                   image={{ ...media.image, focus: `${focus.x}% ${focus.y}%` }}
                   sizes="160px"
                   className="size-40 rounded-lg border-4 border-secondary"
                 />
                 <p className="mt-1.5 text-ink-soft text-sm">
-                  Click the photo on the spot that must stay visible.
+                  Klik bagian foto yang harus selalu terlihat.
                 </p>
               </div>
               <Input
-                label="Description"
+                label="Deskripsi"
                 name="alt"
                 defaultValue={media.image.alt}
-                hint="Read out to people who can't see the photo"
+                hint="Dibacakan untuk orang yang tidak bisa melihat fotonya"
               />
               <div className="flex items-center gap-3">
                 <Button type="submit" busy={busy}>
-                  Save photo
+                  Simpan foto
                 </Button>
                 <DeleteButton
-                  what="this photo everywhere it is used"
+                  what="foto ini dari semua tempat yang memakainya"
                   onDelete={async () => {
                     await unwrap(
                       api.DELETE("/api/admin/media/{id}", { params }),

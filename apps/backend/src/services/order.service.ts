@@ -6,7 +6,6 @@ import {
   count,
   desc,
   eq,
-  gte,
   ilike,
   inArray,
   lt,
@@ -25,6 +24,7 @@ import {
   bankAccounts,
   cartItems,
   carts,
+  customRequests,
   media,
   type Order,
   type OrderStatus,
@@ -66,12 +66,12 @@ const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 // Without 0/O and 1/I, since numbers are read out loud and retyped
 const NUMBER_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
-function generateOrderNumber(): string {
+export function generateNumber(prefix: string): string {
   const date = new Date().toISOString().slice(2, 10).replaceAll("-", "")
   const random = [...crypto.getRandomValues(new Uint8Array(5))]
     .map((byte) => NUMBER_ALPHABET[byte % 32])
     .join("")
-  return `AR-${date}-${random}`
+  return `${prefix}-${date}-${random}`
 }
 
 function expiryDate(): Date {
@@ -154,50 +154,44 @@ export const placeOrder = (
   input: CheckoutInput,
 ) =>
   attempt("placeOrder", async () => {
-    if (!cartId) throw new ValidationError("Your cart is empty")
+    if (!cartId) throw new ValidationError("Keranjang Anda kosong")
     const { shippingMethodId, voucherCode, expectedTotal, ...contact } = input
 
     const order = await db.transaction(async (tx) => {
       // A double click waits here and then finds the cart already empty
       await tx.select().from(carts).where(eq(carts.id, cartId)).for("update")
       const lines = await loadCartLines(cartId, tx)
-      if (lines.length === 0) throw new ValidationError("Your cart is empty")
+      if (lines.length === 0) throw new ValidationError("Keranjang Anda kosong")
 
       // Always in the same order, so parallel checkouts can't deadlock
       const byVariant = lines.toSorted((a, b) =>
         a.variant.id.localeCompare(b.variant.id),
       )
+      const fromStock = new Map<string, number>()
       for (const { variant, product, quantity } of byVariant) {
-        const reserved = await tx
-          .update(productVariants)
-          .set({ stock: sql`${productVariants.stock} - ${quantity}::int` })
-          .where(
-            and(
-              eq(productVariants.id, variant.id),
-              gte(productVariants.stock, quantity),
-            ),
-          )
-          .returning({ id: productVariants.id })
-        if (reserved.length === 0 || product.status !== "active") {
+        const [current] = await tx
+          .select({ stock: productVariants.stock })
+          .from(productVariants)
+          .where(eq(productVariants.id, variant.id))
+          .for("update")
+        const taken = Math.min(current?.stock ?? 0, quantity)
+        if (
+          !current ||
+          product.status !== "active" ||
+          (taken < quantity && !product.madeToOrder)
+        ) {
           throw new ConflictError(
-            `"${product.name}" is no longer available in this quantity. Please update your cart.`,
+            `"${product.name}" tidak lagi tersedia sebanyak ini. Silakan perbarui keranjang Anda.`,
           )
         }
+        fromStock.set(variant.id, taken)
+        await tx
+          .update(productVariants)
+          .set({ stock: current.stock - taken })
+          .where(eq(productVariants.id, variant.id))
       }
 
-      const [method] = await tx
-        .select()
-        .from(shippingMethods)
-        .where(
-          and(
-            eq(shippingMethods.id, shippingMethodId),
-            eq(shippingMethods.active, true),
-          ),
-        )
-      if (!method) {
-        throw new ConflictError("Please choose another shipping method")
-      }
-
+      const method = await findShippingMethod(tx, shippingMethodId)
       const subtotal = lines.reduce(
         (sum, line) => sum + line.variant.price * line.quantity,
         0,
@@ -214,7 +208,7 @@ export const placeOrder = (
         ;[voucher] = await findVoucher(voucherCode, tx).for("update")
         const problem = voucherProblem(voucher, subtotal)
         if (problem || !voucher) {
-          throw new ConflictError(problem ?? "This voucher can't be used")
+          throw new ConflictError(problem ?? "Voucher ini tidak bisa dipakai")
         }
         discount = voucherDiscount(voucher, subtotal, shipping)
         await tx
@@ -223,38 +217,16 @@ export const placeOrder = (
           .where(eq(vouchers.id, voucher.id))
       }
 
-      const total = subtotal + shipping - discount
-      if (total !== expectedTotal) {
-        throw new ConflictError(
-          `Prices have changed: the total is now ${formatRupiah(total)}. Please check your order again.`,
-        )
-      }
-
-      const isFree = total === 0
-      const [created] = await tx
-        .insert(orders)
-        .values({
-          ...contact,
-          number: generateOrderNumber(),
-          accessKey: randomToken(24),
-          userId: user?.id,
-          status: isFree ? "processing" : "pending_payment",
-          shippingMethod: method.name,
-          voucherId: voucher?.id,
-          voucherCode: voucher?.code,
-          subtotal,
-          discount,
-          shippingCost: shipping,
-          total,
-          expiresAt: isFree ? null : expiryDate(),
-          paidAt: isFree ? new Date() : null,
-        })
-        .returning()
-      if (!created) throw new Error("Insert returned no row")
-
-      await tx.insert(orderItems).values(
-        lines.map(({ variant, product, quantity, image }) => ({
-          orderId: created.id,
+      const created = await insertOrder(tx, {
+        contact,
+        user,
+        shippingMethod: method.name,
+        shippingCost: shipping,
+        subtotal,
+        discount,
+        voucher,
+        expectedTotal,
+        items: lines.map(({ variant, product, quantity, image }) => ({
           productId: product.id,
           variantId: variant.id,
           productName: product.name,
@@ -264,29 +236,95 @@ export const placeOrder = (
           imageId: image?.id,
           price: variant.price,
           quantity,
+          fromStock: fromStock.get(variant.id) ?? 0,
         })),
-      )
-      await tx.insert(orderEvents).values({
-        orderId: created.id,
-        status: created.status,
-        note: "Order placed",
-        actor: user?.name ?? "Guest",
       })
       await tx.delete(cartItems).where(eq(cartItems.cartId, cartId))
       return created
     })
 
-    await Promise.all([
-      sendOrderEmail(order, "placed"),
-      publishAdminEvent({
-        type: "order_created",
-        orderNumber: order.number,
-        total: order.total,
-      }),
-      invalidateCache(),
-    ])
+    await Promise.all([announceOrder(order), invalidateCache()])
     return { number: order.number, accessKey: order.accessKey }
   })
+
+export async function findShippingMethod(tx: Transaction, id: string) {
+  const [method] = await tx
+    .select()
+    .from(shippingMethods)
+    .where(and(eq(shippingMethods.id, id), eq(shippingMethods.active, true)))
+  if (!method) {
+    throw new ConflictError("Silakan pilih metode pengiriman lain")
+  }
+  return method
+}
+
+/** Save an order whose prices were worked out by the caller */
+export async function insertOrder(
+  tx: Transaction,
+  input: {
+    contact: Omit<
+      CheckoutInput,
+      "shippingMethodId" | "voucherCode" | "expectedTotal"
+    >
+    user: User | null
+    shippingMethod: string
+    shippingCost: number
+    subtotal: number
+    discount: number
+    voucher?: Voucher
+    expectedTotal: number
+    items: Array<Omit<typeof orderItems.$inferInsert, "orderId">>
+  },
+): Promise<Order> {
+  const { contact, user, voucher, expectedTotal, items, ...amounts } = input
+  const total = amounts.subtotal + amounts.shippingCost - amounts.discount
+  if (total !== expectedTotal) {
+    throw new ConflictError(
+      `Harga telah berubah: totalnya sekarang ${formatRupiah(total)}. Silakan periksa kembali pesanan Anda.`,
+    )
+  }
+
+  const isFree = total === 0
+  const [order] = await tx
+    .insert(orders)
+    .values({
+      ...contact,
+      ...amounts,
+      number: generateNumber("AR"),
+      accessKey: randomToken(24),
+      userId: user?.id,
+      status: isFree ? "processing" : "pending_payment",
+      voucherId: voucher?.id,
+      voucherCode: voucher?.code,
+      total,
+      expiresAt: isFree ? null : expiryDate(),
+      paidAt: isFree ? new Date() : null,
+    })
+    .returning()
+  if (!order) throw new Error("Insert returned no row")
+
+  await tx
+    .insert(orderItems)
+    .values(items.map((item) => ({ ...item, orderId: order.id })))
+  await tx.insert(orderEvents).values({
+    orderId: order.id,
+    status: order.status,
+    note: "Pesanan dibuat",
+    actor: user?.name ?? "Tamu",
+  })
+  return order
+}
+
+export async function announceOrder(order: Order): Promise<void> {
+  await Promise.all([
+    sendOrderEmail(order, "placed"),
+    publishAdminEvent({
+      type: "order_created",
+      orderNumber: order.number,
+      total: order.total,
+    }),
+  ])
+}
 
 // --- Reading ---------------------------------------------------------------
 
@@ -328,7 +366,7 @@ async function describeOrder(order: Order) {
   }
 }
 
-function keysMatch(a: string, b: string): boolean {
+export function keysMatch(a: string, b: string): boolean {
   const [left, right] = [Buffer.from(a), Buffer.from(b)]
   return left.length === right.length && timingSafeEqual(left, right)
 }
@@ -347,7 +385,7 @@ async function findAccessibleOrder(
     ((user && (order.userId === user.id || user.role !== "customer")) ||
       (key && keysMatch(key, order.accessKey)))
   // The same answer in both cases, to not reveal which numbers exist
-  if (!allowed) throw new NotFoundError("Order not found")
+  if (!allowed) throw new NotFoundError("Pesanan tidak ditemukan")
   return order
 }
 
@@ -375,7 +413,8 @@ export const getPaymentProofPath = (
 ) =>
   attempt("getPaymentProofPath", async () => {
     const order = await findAccessibleOrder(number, user, key)
-    if (!order.paymentProof) throw new NotFoundError("No payment proof")
+    if (!order.paymentProof)
+      throw new NotFoundError("Belum ada bukti pembayaran")
     return path.join(PRIVATE_DIR, order.paymentProof)
   })
 
@@ -463,7 +502,7 @@ export const getAdminOrder = (number: string) =>
     const order = await db.query.orders.findFirst({
       where: eq(orders.number, number),
     })
-    if (!order) throw new NotFoundError("Order not found")
+    if (!order) throw new NotFoundError("Pesanan tidak ditemukan")
     return {
       ...(await describeOrder(order)),
       nextStatuses: TRANSITIONS[order.status],
@@ -494,7 +533,7 @@ async function transitionOrder(
       .from(orders)
       .where(eq(orders.id, orderId))
       .for("update")
-    if (!order) throw new NotFoundError("Order not found")
+    if (!order) throw new NotFoundError("Pesanan tidak ditemukan")
     if (
       !TRANSITIONS[order.status].includes(change.to) ||
       (change.from && !change.from.includes(order.status)) ||
@@ -502,7 +541,7 @@ async function transitionOrder(
         !(order.expiresAt && order.expiresAt <= new Date()))
     ) {
       throw new ConflictError(
-        "The order has changed in the meantime. Please reload the page.",
+        "Pesanan ini baru saja berubah. Silakan muat ulang halaman.",
       )
     }
 
@@ -539,20 +578,25 @@ async function transitionOrder(
   return result
 }
 
-/** Put the items back in stock and give the voucher use back */
+/** Undo what the order took: stock, the voucher use and the custom quote */
 async function releaseOrder(tx: Transaction, order: Order): Promise<void> {
   const items = await tx
     .select()
     .from(orderItems)
     .where(eq(orderItems.orderId, order.id))
     .orderBy(asc(orderItems.variantId))
-  for (const { variantId, quantity } of items) {
-    if (!variantId) continue
+  for (const { variantId, fromStock } of items) {
+    if (!variantId || fromStock === 0) continue
     await tx
       .update(productVariants)
-      .set({ stock: sql`${productVariants.stock} + ${quantity}::int` })
+      .set({ stock: sql`${productVariants.stock} + ${fromStock}::int` })
       .where(eq(productVariants.id, variantId))
   }
+  // The customer can accept the same quote again
+  await tx
+    .update(customRequests)
+    .set({ status: "quoted", orderId: null, updatedAt: new Date() })
+    .where(eq(customRequests.orderId, order.id))
   if (order.voucherId) {
     await tx
       .update(vouchers)
@@ -570,14 +614,14 @@ export const submitPaymentProof = (
   attempt("submitPaymentProof", async () => {
     const order = await findAccessibleOrder(number, user, key)
     if (order.status !== "pending_payment") {
-      throw new ConflictError("This order is not waiting for payment")
+      throw new ConflictError("Pesanan ini tidak sedang menunggu pembayaran")
     }
     const paymentProof = await storePrivateImage(file)
     await transitionOrder(order.id, {
       to: "payment_review",
       from: ["pending_payment"],
-      actor: "Customer",
-      note: "Payment proof uploaded",
+      actor: "Pelanggan",
+      note: "Bukti pembayaran diunggah",
       paymentProof,
     })
   })
@@ -592,8 +636,8 @@ export const cancelOwnOrder = (
     const { order: cancelled } = await transitionOrder(order.id, {
       to: "cancelled",
       from: ["pending_payment"],
-      actor: "Customer",
-      note: "Cancelled by customer",
+      actor: "Pelanggan",
+      note: "Dibatalkan oleh pelanggan",
     })
     await Promise.all([
       sendOrderEmail(cancelled, "cancelled"),
@@ -610,8 +654,8 @@ export const confirmReceived = (
     const order = await findAccessibleOrder(number, user, key)
     await transitionOrder(order.id, {
       to: "completed",
-      actor: "Customer",
-      note: "Order received",
+      actor: "Pelanggan",
+      note: "Pesanan diterima",
     })
   })
 
@@ -624,7 +668,7 @@ export const updateOrderStatus = (
     const existing = await db.query.orders.findFirst({
       where: eq(orders.number, number),
     })
-    if (!existing) throw new NotFoundError("Order not found")
+    if (!existing) throw new NotFoundError("Pesanan tidak ditemukan")
 
     const { order, from } = await transitionOrder(existing.id, {
       to: input.status,
@@ -667,8 +711,8 @@ export async function cancelExpiredOrders(): Promise<number> {
         to: "cancelled",
         from: ["pending_payment"],
         onlyIfExpired: true,
-        actor: "System",
-        note: "Payment was not received in time",
+        actor: "Sistem",
+        note: "Pembayaran tidak diterima tepat waktu",
       }),
     )
     if (result.isOk()) {
@@ -676,7 +720,7 @@ export async function cancelExpiredOrders(): Promise<number> {
       await sendOrderEmail(
         result.value.order,
         "cancelled",
-        "We did not receive your payment in time.",
+        "Kami tidak menerima pembayaran Anda tepat waktu.",
       )
     }
   }

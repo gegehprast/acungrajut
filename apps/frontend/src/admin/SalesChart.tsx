@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { formatCompact, formatPrice, plural } from "@/lib/format"
+import { formatCompact, formatPrice } from "@/lib/format"
 import { Card } from "./parts"
 
 interface Day {
@@ -8,7 +8,7 @@ interface Day {
   orders: number
 }
 
-const dayFormat = new Intl.DateTimeFormat("en-GB", {
+const dayFormat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "short",
   timeZone: "UTC",
@@ -32,15 +32,15 @@ export function SalesChart({ days }: { days: Day[] }) {
   const selected = active === null ? null : days[active]
 
   return (
-    <Card title="Sales, last 30 days">
+    <Card title="Penjualan 30 hari terakhir">
       {/* Doubles as the readout for the hovered bar */}
       <p className="mb-5 flex flex-wrap items-baseline gap-x-3">
         <strong className="font-semibold text-3xl">
           {formatPrice(selected?.revenue ?? revenue)}
         </strong>
         <span className="text-ink-soft">
-          from {plural(selected?.orders ?? orders, "paid order")}
-          {selected && ` on ${formatDay(selected.day)}`}
+          dari {selected?.orders ?? orders} pesanan dibayar
+          {selected && ` pada ${formatDay(selected.day)}`}
         </span>
       </p>
 
@@ -80,7 +80,7 @@ export function SalesChart({ days }: { days: Day[] }) {
                   onTouchStart={() => setActive(index)}
                 >
                   <div
-                    className="w-full max-w-6 rounded-t bg-[#d93d78]"
+                    className="w-full max-w-6 rounded-t bg-main-light"
                     style={{
                       height: `${(day.revenue / maximum) * 100}%`,
                       minHeight: day.revenue > 0 ? 2 : 0,
@@ -99,13 +99,15 @@ export function SalesChart({ days }: { days: Day[] }) {
       </div>
 
       <details className="mt-4">
-        <summary className="w-fit text-main-strong">Show as table</summary>
+        <summary className="w-fit text-main-strong">
+          Tampilkan sebagai tabel
+        </summary>
         <table className="mt-3 w-full max-w-md">
           <thead>
             <tr className="text-left text-ink-soft">
-              <th className="font-medium">Day</th>
-              <th className="text-right font-medium">Orders</th>
-              <th className="text-right font-medium">Revenue</th>
+              <th className="font-medium">Tanggal</th>
+              <th className="text-right font-medium">Pesanan</th>
+              <th className="text-right font-medium">Pendapatan</th>
             </tr>
           </thead>
           <tbody>

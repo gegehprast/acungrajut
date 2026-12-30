@@ -51,6 +51,10 @@ export namespace WsAdminWebSocket {
   type: "message_received"
   name: string
 } | {
+  type: "custom_request"
+  number: string
+  name: string
+} | {
   type: "pong"
 }
 }

@@ -58,7 +58,7 @@ export const saveAddress = (
             .insert(addresses)
             .values({ ...input, userId })
             .returning()
-      if (!row) throw new NotFoundError("Address not found")
+      if (!row) throw new NotFoundError("Alamat tidak ditemukan")
       if (row.isDefault) {
         await tx
           .update(addresses)
@@ -136,13 +136,14 @@ export const updateUserAccess = (
   attempt("updateUserAccess", async () => {
     // Also guarantees that at least one admin always remains
     if (actorId === id) {
-      throw new ConflictError("You can't change your own access")
+      throw new ConflictError("Anda tidak bisa mengubah akses Anda sendiri")
     }
     const updated = await db
       .update(users)
       .set({ ...input, updatedAt: new Date() })
       .where(eq(users.id, id))
       .returning({ id: users.id })
-    if (updated.length === 0) throw new NotFoundError("User not found")
+    if (updated.length === 0)
+      throw new NotFoundError("Pengguna tidak ditemukan")
     if (input.disabled) await destroyAllSessions(id)
   })

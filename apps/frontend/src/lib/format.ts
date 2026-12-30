@@ -1,24 +1,21 @@
 import type { Schemas } from "./api"
 
-const rupiah = new Intl.NumberFormat("id-ID", {
-  style: "currency",
-  currency: "IDR",
-  maximumFractionDigits: 0,
-})
+const number = new Intl.NumberFormat("id-ID")
 
-export const formatPrice = (amount: number) => rupiah.format(amount)
+/** Rp135.000, without the space that Intl's currency style puts in */
+export const formatPrice = (amount: number) => `Rp${number.format(amount)}`
 
-const compact = new Intl.NumberFormat("en", {
+const compact = new Intl.NumberFormat("id-ID", {
   notation: "compact",
   maximumFractionDigits: 1,
 })
 export const formatCompact = (amount: number) => compact.format(amount)
 
-const dateTime = new Intl.DateTimeFormat("en-GB", {
+const dateTime = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
   timeStyle: "short",
 })
-const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" })
+const date = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" })
 
 export const formatDateTime = (value: string) =>
   dateTime.format(new Date(value))
@@ -27,12 +24,12 @@ export const formatDate = (value: string) => date.format(new Date(value))
 export type OrderStatus = Schemas["OrderStatus"]
 
 export const statusLabels: Record<OrderStatus, string> = {
-  pending_payment: "Waiting for payment",
-  payment_review: "Checking payment",
-  processing: "Being prepared",
-  shipped: "Shipped",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  pending_payment: "Menunggu pembayaran",
+  payment_review: "Pembayaran diperiksa",
+  processing: "Dikerjakan",
+  shipped: "Dikirim",
+  completed: "Selesai",
+  cancelled: "Dibatalkan",
 }
 
 export function slugify(text: string): string {
@@ -44,5 +41,12 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, "")
 }
 
-export const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`
+export type CustomStatus = Schemas["CustomRequestStatus"]
+
+export const customStatusLabels: Record<CustomStatus, string> = {
+  new: "Menunggu penawaran",
+  quoted: "Ada penawaran",
+  ordered: "Dipesan",
+  declined: "Tidak bisa dikerjakan",
+  cancelled: "Dibatalkan",
+}

@@ -79,7 +79,7 @@ export function Table({
                 key={title}
                 className="whitespace-nowrap font-medium text-ink-soft"
               >
-                {title || <span className="sr-only">Actions</span>}
+                {title || <span className="sr-only">Tindakan</span>}
               </th>
             ))}
           </tr>
@@ -170,17 +170,17 @@ export function DeleteButton({
   what,
   onDelete,
 }: {
-  /** Used in the question: "Delete {what}?" */
+  /** Used in the question: "Hapus {what}?" */
   what: string
   onDelete: () => Promise<unknown>
 }) {
   const [busy, setBusy] = useState(false)
   async function remove() {
-    if (!confirm(`Delete ${what}? This can't be undone.`)) return
+    if (!confirm(`Hapus ${what}? Ini tidak bisa dibatalkan.`)) return
     setBusy(true)
     try {
       await onDelete()
-      showToast("Deleted")
+      showToast("Sudah dihapus")
     } catch (error) {
       showError(error)
     } finally {
@@ -189,7 +189,7 @@ export function DeleteButton({
   }
   return (
     <Button variant="danger" size="sm" busy={busy} onClick={remove}>
-      Delete
+      Hapus
     </Button>
   )
 }

@@ -32,13 +32,13 @@ export function MessagesPage() {
 
   return (
     <>
-      <AdminHeader title="Messages" />
+      <AdminHeader title="Pesan" />
       <QueryView query={messages}>
         {({ items, total, pageSize }) => (
           <>
             {items.length === 0 && (
               <p className="py-12 text-center text-ink-soft">
-                No messages yet.
+                Belum ada pesan.
               </p>
             )}
             <ul className="space-y-4">
@@ -47,7 +47,7 @@ export function MessagesPage() {
                   <Card>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <h2 className="font-semibold text-lg">{message.name}</h2>
-                      {!message.read && <Badge tone="pink">New</Badge>}
+                      {!message.read && <Badge tone="pink">Baru</Badge>}
                       <time
                         dateTime={message.createdAt}
                         className="ml-auto text-ink-soft"
@@ -63,7 +63,7 @@ export function MessagesPage() {
                         href={`mailto:${message.email}`}
                         className="rounded-lg bg-main-strong px-3 py-1.5 font-semibold text-sm text-white hover:bg-main-dark"
                       >
-                        Reply to {message.email}
+                        Balas ke {message.email}
                       </a>
                       <Button
                         variant="secondary"
@@ -72,10 +72,10 @@ export function MessagesPage() {
                           mark.mutate({ id: message.id, read: !message.read })
                         }
                       >
-                        Mark as {message.read ? "unread" : "read"}
+                        Tandai {message.read ? "belum dibaca" : "sudah dibaca"}
                       </Button>
                       <DeleteButton
-                        what={`the message from ${message.name}`}
+                        what={`pesan dari ${message.name}`}
                         onDelete={async () => {
                           await unwrap(
                             api.DELETE("/api/admin/messages/{id}", {

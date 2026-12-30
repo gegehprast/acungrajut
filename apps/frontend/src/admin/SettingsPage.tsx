@@ -18,7 +18,7 @@ export function SettingsPage() {
   const settings = useSettings()
   return (
     <>
-      <AdminHeader title="Settings" />
+      <AdminHeader title="Pengaturan" />
       <QueryView query={settings}>
         {(data) => <SettingsForm data={data} />}
       </QueryView>
@@ -57,7 +57,7 @@ function SettingsForm({ data }: { data: Settings }) {
     )
     client.invalidateQueries({ queryKey: ["admin"] })
     client.invalidateQueries({ queryKey: ["storefront"] })
-    showToast("The settings were saved")
+    showToast("Pengaturan sudah disimpan")
   }
 
   // Field names equal the API's error paths, so messages find their field
@@ -65,47 +65,47 @@ function SettingsForm({ data }: { data: Settings }) {
     <Form onSubmit={submit} className="max-w-3xl space-y-6">
       {(busy) => (
         <>
-          <Card title="Shop" className="space-y-5">
+          <Card title="Toko" className="space-y-5">
             <Input
-              label="Name"
+              label="Nama"
               name="settings.storeName"
               defaultValue={settings.storeName}
             />
             <Input
-              label="Home page headline"
+              label="Judul di beranda"
               name="settings.heroTitle"
               defaultValue={settings.heroTitle}
             />
             <Textarea
-              label="Home page text"
+              label="Teks di beranda"
               name="settings.heroText"
               rows={2}
               defaultValue={settings.heroText}
             />
             <Textarea
-              label="Short description"
+              label="Deskripsi singkat"
               name="settings.metaDescription"
               rows={2}
               defaultValue={settings.metaDescription}
-              hint="Used in the footer, in search results and when sharing links"
+              hint="Dipakai di kaki halaman, hasil pencarian, dan saat tautan dibagikan"
             />
             <Input
-              label="Low stock warning"
+              label="Peringatan stok menipis"
               name="settings.lowStockThreshold"
               type="number"
               min={0}
               defaultValue={settings.lowStockThreshold}
-              hint="Products with this many pieces or fewer show on the dashboard"
+              hint="Barang dengan stok sebanyak ini atau kurang tampil di dasbor"
             />
           </Card>
 
-          <Card title="Contact" className="space-y-5">
+          <Card title="Kontak" className="space-y-5">
             <Input
               label="Email"
               name="settings.email"
               type="email"
               defaultValue={settings.email}
-              hint="Shown in the shop. New orders are announced here too."
+              hint="Tampil di toko. Pesanan dan permintaan baru juga dikabarkan ke sini."
             />
             <Input
               label="WhatsApp"
@@ -113,7 +113,7 @@ function SettingsForm({ data }: { data: Settings }) {
               type="tel"
               placeholder="62812..."
               defaultValue={settings.whatsapp}
-              hint="With country code"
+              hint="Dengan kode negara"
             />
             <Input
               label="Instagram"
@@ -122,16 +122,16 @@ function SettingsForm({ data }: { data: Settings }) {
               defaultValue={settings.instagram}
             />
             <Textarea
-              label="Address"
+              label="Alamat"
               name="settings.address"
               rows={3}
               defaultValue={settings.address}
             />
           </Card>
 
-          <Card title="Bank accounts">
+          <Card title="Rekening bank">
             <p className="-mt-2 mb-4 text-ink-soft">
-              Customers transfer their payment to one of these.
+              Pelanggan mentransfer pembayaran ke salah satu rekening ini.
             </p>
             <ul className="space-y-4">
               {accounts.map((account, index) => (
@@ -145,12 +145,12 @@ function SettingsForm({ data }: { data: Settings }) {
                     defaultValue={account.bank}
                   />
                   <Input
-                    label="Account number"
+                    label="Nomor rekening"
                     name={`bankAccounts.${index}.number`}
                     defaultValue={account.number}
                   />
                   <Input
-                    label="Account holder"
+                    label="Atas nama"
                     name={`bankAccounts.${index}.holder`}
                     defaultValue={account.holder}
                   />
@@ -162,7 +162,7 @@ function SettingsForm({ data }: { data: Settings }) {
                       )
                     }
                   >
-                    Remove
+                    Hapus
                   </Button>
                 </li>
               ))}
@@ -183,12 +183,12 @@ function SettingsForm({ data }: { data: Settings }) {
                 ])
               }
             >
-              Add a bank account
+              Tambah rekening
             </Button>
           </Card>
 
           <Button type="submit" size="lg" busy={busy}>
-            Save settings
+            Simpan pengaturan
           </Button>
         </>
       )}

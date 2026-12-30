@@ -16,16 +16,17 @@ export function voucherProblem(
   subtotal: number,
   now = new Date(),
 ): string | null {
-  if (!voucher?.active) return "This voucher code does not exist"
+  if (!voucher?.active) return "Kode voucher ini tidak ada"
   if (voucher.startsAt && voucher.startsAt > now) {
-    return "This voucher is not valid yet"
+    return "Voucher ini belum berlaku"
   }
-  if (voucher.endsAt && voucher.endsAt <= now) return "This voucher has expired"
+  if (voucher.endsAt && voucher.endsAt <= now)
+    return "Voucher ini sudah kedaluwarsa"
   if (voucher.usageLimit !== null && voucher.usedCount >= voucher.usageLimit) {
-    return "This voucher has been used up"
+    return "Voucher ini sudah habis terpakai"
   }
   if (subtotal < voucher.minSubtotal) {
-    return `This voucher needs a minimum order of ${formatRupiah(voucher.minSubtotal)}`
+    return `Voucher ini berlaku untuk belanja minimal ${formatRupiah(voucher.minSubtotal)}`
   }
   return null
 }
@@ -47,10 +48,7 @@ export function voucherDiscount(
   }
 }
 
+/** Rp135.000, without the space that Intl's currency style puts in */
 export function formatRupiah(amount: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount)
+  return `Rp${new Intl.NumberFormat("id-ID").format(amount)}`
 }

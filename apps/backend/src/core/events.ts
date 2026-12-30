@@ -14,6 +14,11 @@ export const AdminEventSchema = z.union([
   z.object({ type: z.literal("payment_submitted"), orderNumber: z.string() }),
   z.object({ type: z.literal("order_updated"), orderNumber: z.string() }),
   z.object({ type: z.literal("message_received"), name: z.string() }),
+  z.object({
+    type: z.literal("custom_request"),
+    number: z.string(),
+    name: z.string(),
+  }),
 ])
 
 export type AdminEvent = z.infer<typeof AdminEventSchema>

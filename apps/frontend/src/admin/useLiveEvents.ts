@@ -4,6 +4,14 @@ import type { WsAdminWebSocket } from "@/generated/websocket-types"
 import { formatPrice } from "@/lib/format"
 import { showToast } from "@/lib/toast"
 
+const listOf = {
+  order_created: "orders",
+  payment_submitted: "orders",
+  order_updated: "orders",
+  custom_request: "custom",
+  message_received: "messages",
+}
+
 /** Shows new orders, payments and messages without reloading */
 export function useLiveEvents() {
   const client = useQueryClient()
@@ -20,23 +28,21 @@ export function useLiveEvents() {
           return
         case "order_created":
           showToast(
-            `New order ${event.orderNumber}: ${formatPrice(event.total)}`,
+            `Pesanan baru ${event.orderNumber}: ${formatPrice(event.total)}`,
           )
           break
         case "payment_submitted":
-          showToast(`Payment proof for ${event.orderNumber}`)
+          showToast(`Bukti pembayaran untuk ${event.orderNumber}`)
+          break
+        case "custom_request":
+          showToast(`Permintaan custom baru dari ${event.name}`)
           break
         case "message_received":
-          showToast(`New message from ${event.name}`)
+          showToast(`Pesan baru dari ${event.name}`)
           break
       }
       client.invalidateQueries({ queryKey: ["admin", "dashboard"] })
-      client.invalidateQueries({
-        queryKey: [
-          "admin",
-          event.type === "message_received" ? "messages" : "orders",
-        ],
-      })
+      client.invalidateQueries({ queryKey: ["admin", listOf[event.type]] })
     }
 
     function connect() {

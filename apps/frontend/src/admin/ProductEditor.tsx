@@ -52,6 +52,7 @@ interface Draft {
   material: string
   dimensions: string
   weightGrams: string
+  madeToOrder: boolean
   photos: Array<{ image: Schemas["Image"]; caption: string }>
   variants: VariantDraft[]
 }
@@ -76,6 +77,7 @@ const emptyDraft = (): Draft => ({
   material: "",
   dimensions: "",
   weightGrams: "",
+  madeToOrder: true,
   photos: [],
   variants: [emptyVariant()],
 })
@@ -178,7 +180,7 @@ function Editor({ id, initial }: { id: string | null; initial: Draft }) {
       )
     },
     onSuccess: async () => {
-      showToast(`${draft.name} was saved`)
+      showToast(`${draft.name} sudah disimpan`)
       navigate("/admin/products")
       await refresh()
     },
@@ -193,8 +195,8 @@ function Editor({ id, initial }: { id: string | null; initial: Draft }) {
       }}
     >
       <AdminHeader
-        title={id ? initial.name : "New product"}
-        back={{ to: "/admin/products", label: "Products" }}
+        title={id ? initial.name : "Barang baru"}
+        back={{ to: "/admin/products", label: "Barang" }}
       >
         {id && initial.status === "active" && (
           <ButtonLink
@@ -202,11 +204,11 @@ function Editor({ id, initial }: { id: string | null; initial: Draft }) {
             target="_blank"
             variant="secondary"
           >
-            View in shop
+            Lihat di toko
           </ButtonLink>
         )}
         <Button type="submit" busy={save.isPending}>
-          Save product
+          Simpan barang
         </Button>
       </AdminHeader>
 
@@ -216,7 +218,7 @@ function Editor({ id, initial }: { id: string | null; initial: Draft }) {
           <div className="min-w-0 space-y-6">
             <Card className="space-y-5">
               <Input
-                label="Name"
+                label="Nama"
                 name="name"
                 value={draft.name}
                 onChange={({ target }) =>
@@ -227,26 +229,26 @@ function Editor({ id, initial }: { id: string | null; initial: Draft }) {
                 }
               />
               <Textarea
-                label="Description"
+                label="Deskripsi"
                 name="description"
                 rows={7}
-                hint="You can use Markdown: **bold**, *italic* and - lists"
+                hint="Bisa memakai Markdown: **tebal**, *miring*, dan - daftar"
                 value={draft.description}
                 onChange={({ target }) => set({ description: target.value })}
               />
             </Card>
 
-            <Card title="Photos">
+            <Card title="Foto">
               <PhotoList
                 photos={draft.photos}
                 onChange={(photos) => set({ photos })}
               />
               <p className="mt-3 text-ink-soft text-sm">
-                The first photo is used in the shop's lists.
+                Foto pertama dipakai di daftar barang.
               </p>
             </Card>
 
-            <Card title="Price and stock">
+            <Card title="Harga dan stok">
               <div className="space-y-5">
                 {draft.variants.map((variant, index) => (
                   <VariantFields
@@ -275,11 +277,11 @@ function Editor({ id, initial }: { id: string | null; initial: Draft }) {
                 }
               >
                 <Icon name="plus" className="size-4" />
-                Add a variant
+                Tambah varian
               </Button>
               <p className="mt-3 text-ink-soft text-sm">
-                Add variants when the same bag comes in several colours or
-                sizes.
+                Tambahkan varian kalau barang yang sama ada dalam beberapa warna
+                atau ukuran.
               </p>
             </Card>
           </div>
@@ -293,7 +295,7 @@ function Editor({ id, initial }: { id: string | null; initial: Draft }) {
                 onChange={({ target }) =>
                   set({ status: target.value as Status })
                 }
-                hint="Only products for sale are visible in the shop"
+                hint="Hanya barang yang dijual yang tampil di toko"
               >
                 {Object.entries(productStatuses).map(([value, { label }]) => (
                   <option key={value} value={value}>
@@ -302,17 +304,25 @@ function Editor({ id, initial }: { id: string | null; initial: Draft }) {
                 ))}
               </Select>
               <Checkbox
-                label="Show on the home page"
+                label="Tampilkan di beranda"
                 checked={draft.featured}
                 onChange={({ target }) => set({ featured: target.checked })}
               />
+              <Checkbox
+                label="Bisa dibuat sesuai pesanan"
+                checked={draft.madeToOrder}
+                onChange={({ target }) => set({ madeToOrder: target.checked })}
+              />
+              <p className="-mt-3 text-ink-soft text-sm">
+                Tetap bisa dipesan walaupun stoknya kosong.
+              </p>
               <Select
-                label="Category"
+                label="Kategori"
                 name="categoryId"
                 value={draft.categoryId}
                 onChange={({ target }) => set({ categoryId: target.value })}
               >
-                <option value="">None</option>
+                <option value="">Tidak ada</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
@@ -320,7 +330,7 @@ function Editor({ id, initial }: { id: string | null; initial: Draft }) {
                 ))}
               </Select>
               <Input
-                label="Web address"
+                label="Alamat web"
                 name="slug"
                 value={draft.slug}
                 hint={`/products/${draft.slug}`}
@@ -332,24 +342,24 @@ function Editor({ id, initial }: { id: string | null; initial: Draft }) {
             </Card>
             <Card className="space-y-5">
               <Input
-                label="Material"
+                label="Bahan"
                 name="material"
                 value={draft.material}
                 onChange={({ target }) => set({ material: target.value })}
               />
               <Input
-                label="Size"
+                label="Ukuran"
                 name="dimensions"
                 placeholder="30 × 20 × 8 cm"
                 value={draft.dimensions}
                 onChange={({ target }) => set({ dimensions: target.value })}
               />
               <Input
-                label="Weight in grams"
+                label="Berat dalam gram"
                 name="weightGrams"
                 type="number"
                 min={0}
-                hint="Used to calculate shipping"
+                hint="Untuk menghitung ongkos kirim"
                 value={draft.weightGrams}
                 onChange={({ target }) => set({ weightGrams: target.value })}
               />
@@ -400,15 +410,15 @@ function VariantFields({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {named && (
           <Input
-            label="Variant"
-            placeholder="Maroon, large"
+            label="Varian"
+            placeholder="Marun, besar"
             errorKey={errorKey("name")}
             value={variant.name}
             onChange={({ target }) => onChange({ name: target.value })}
           />
         )}
         <Input
-          label="Price"
+          label="Harga"
           type="number"
           min={0}
           step={1000}
@@ -418,17 +428,17 @@ function VariantFields({
           onChange={({ target }) => onChange({ price: target.value })}
         />
         <Input
-          label="Old price"
+          label="Harga lama"
           type="number"
           min={0}
           step={1000}
           errorKey={errorKey("compareAtPrice")}
-          hint="Optional, shown struck through"
+          hint="Opsional, ditampilkan dicoret"
           value={variant.compareAtPrice}
           onChange={({ target }) => onChange({ compareAtPrice: target.value })}
         />
         <Input
-          label="In stock"
+          label="Stok siap kirim"
           type="number"
           min={0}
           errorKey={errorKey("stock")}
@@ -438,18 +448,18 @@ function VariantFields({
         <Input
           label="SKU"
           errorKey={errorKey("sku")}
-          hint="Leave empty to create one"
+          hint="Kosongkan untuk dibuat otomatis"
           value={variant.sku}
           onChange={({ target }) => onChange({ sku: target.value })}
         />
         {named && photos.length > 1 && (
           <Select
-            label="Photo"
+            label="Foto"
             errorKey={errorKey("mediaId")}
             value={variant.mediaId}
             onChange={({ target }) => onChange({ mediaId: target.value })}
           >
-            <option value="">First photo</option>
+            <option value="">Foto pertama</option>
             {photos.map(({ image }, position) => (
               <option key={image.id} value={image.id}>
                 {position + 1}. {image.alt}
@@ -460,7 +470,7 @@ function VariantFields({
       </div>
       {named && (
         <Button variant="ghost" size="sm" className="mt-3" onClick={onRemove}>
-          Remove this variant
+          Hapus varian ini
         </Button>
       )}
     </div>

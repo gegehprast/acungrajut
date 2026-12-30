@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router"
 import { Badge, QueryView } from "@/components/ui"
 import { api, unwrap } from "@/lib/api"
-import { formatPrice, plural } from "@/lib/format"
+import { formatPrice } from "@/lib/format"
 import { AdminHeader, Card } from "./parts"
 import { SalesChart } from "./SalesChart"
 
@@ -13,44 +13,47 @@ export function DashboardPage() {
   })
   return (
     <>
-      <AdminHeader title="Dashboard" />
+      <AdminHeader title="Dasbor" />
       <QueryView query={dashboard}>
         {(data) => {
           const tasks = [
             {
               to: "/admin/orders?status=payment_review",
               count: data.toReview,
-              label: "Payments to check",
+              label: "Pembayaran diperiksa",
             },
             {
               to: "/admin/orders?status=processing",
               count: data.toShip,
-              label: "Orders to ship",
+              label: "Perlu dikirim",
             },
             {
               to: "/admin/orders?status=pending_payment",
               count: data.awaitingPayment,
-              label: "Waiting for payment",
+              label: "Menunggu pembayaran",
+            },
+            {
+              to: "/admin/custom?status=new",
+              count: data.newRequests,
+              label: "Permintaan custom baru",
             },
             {
               to: "/admin/messages",
               count: data.unreadMessages,
-              label: "Unread messages",
+              label: "Pesan belum dibaca",
             },
           ]
           return (
             <div className="space-y-6">
-              <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+              <ul className="grid grid-cols-2 gap-4 xl:grid-cols-5">
                 {tasks.map(({ to, count, label }) => (
                   <li key={to}>
                     <Link
                       to={to}
-                      className="block rounded-xl border-2 border-secondary/60 px-5 py-4 hover:bg-blush"
+                      className="flex h-full flex-col justify-between rounded-xl border-2 border-secondary/60 px-5 py-4 hover:bg-blush"
                     >
-                      <span className="block text-ink-soft">{label}</span>
-                      <span className="block font-semibold text-3xl">
-                        {count}
-                      </span>
+                      <span className="text-ink-soft">{label}</span>
+                      <span className="font-semibold text-3xl">{count}</span>
                     </Link>
                   </li>
                 ))}
@@ -59,9 +62,9 @@ export function DashboardPage() {
               <SalesChart days={data.daily} />
 
               <div className="grid gap-6 xl:grid-cols-2">
-                <Card title="Best sellers">
+                <Card title="Paling laris">
                   {data.topProducts.length === 0 ? (
-                    <p className="text-ink-soft">No sales yet.</p>
+                    <p className="text-ink-soft">Belum ada penjualan.</p>
                   ) : (
                     <ol className="space-y-2.5">
                       {data.topProducts.map((item) => (
@@ -71,16 +74,19 @@ export function DashboardPage() {
                         >
                           <span>{item.productName}</span>
                           <span className="whitespace-nowrap text-ink-soft">
-                            {item.quantity} sold, {formatPrice(item.revenue)}
+                            {item.quantity} terjual, {formatPrice(item.revenue)}
                           </span>
                         </li>
                       ))}
                     </ol>
                   )}
                 </Card>
-                <Card title="Low stock">
+                <Card title="Stok menipis">
                   {data.lowStock.length === 0 ? (
-                    <p className="text-ink-soft">Everything is well stocked.</p>
+                    <p className="text-ink-soft">
+                      Semua stok aman. Barang yang dibuat sesuai pesanan tidak
+                      dihitung.
+                    </p>
                   ) : (
                     <ul className="space-y-2.5">
                       {data.lowStock.map((item) => (
@@ -97,8 +103,8 @@ export function DashboardPage() {
                           </Link>
                           <Badge tone={item.stock === 0 ? "red" : "amber"}>
                             {item.stock === 0
-                              ? "Sold out"
-                              : `${plural(item.stock, "piece")} left`}
+                              ? "Habis"
+                              : `Tersisa ${item.stock}`}
                           </Badge>
                         </li>
                       ))}

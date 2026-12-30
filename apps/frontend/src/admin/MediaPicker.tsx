@@ -58,7 +58,7 @@ export function UploadButton({
   return (
     <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-main-strong px-5 py-2.5 font-semibold text-white hover:bg-main-dark has-focus-visible:outline-3">
       <Icon name="plus" />
-      {upload.isPending ? "Uploading..." : "Upload photos"}
+      {upload.isPending ? "Mengunggah..." : "Unggah foto"}
       <input
         type="file"
         accept="image/*"
@@ -93,12 +93,12 @@ export function MediaPicker({
   }
 
   return (
-    <Modal title="Choose photos" wide onClose={onClose}>
+    <Modal title="Pilih foto" wide onClose={onClose}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <SearchBox
           value={search}
           onChange={setSearch}
-          placeholder="Search descriptions"
+          placeholder="Cari deskripsi"
         />
         <UploadButton
           onUploaded={(uploaded) =>
@@ -142,8 +142,7 @@ export function MediaPicker({
           disabled={selected.length === 0}
           onClick={() => onPick(selected)}
         >
-          Add {selected.length || ""}{" "}
-          {selected.length === 1 ? "photo" : "photos"}
+          Tambah {selected.length || ""} foto
         </Button>
       </div>
     </Modal>
@@ -185,7 +184,7 @@ export function PhotoList({
               <div className="absolute inset-x-1.5 bottom-1.5 flex justify-between">
                 <button
                   type="button"
-                  aria-label={`Move ${image.alt} forward`}
+                  aria-label={`Majukan ${image.alt}`}
                   className={small}
                   disabled={index === 0}
                   onClick={() => move(index, -1)}
@@ -194,7 +193,7 @@ export function PhotoList({
                 </button>
                 <button
                   type="button"
-                  aria-label={`Remove ${image.alt}`}
+                  aria-label={`Hapus ${image.alt}`}
                   className={small}
                   onClick={() =>
                     onChange(photos.filter((_, other) => other !== index))
@@ -204,7 +203,7 @@ export function PhotoList({
                 </button>
                 <button
                   type="button"
-                  aria-label={`Move ${image.alt} back`}
+                  aria-label={`Mundurkan ${image.alt}`}
                   className={small}
                   disabled={index === photos.length - 1}
                   onClick={() => move(index, 1)}
@@ -215,8 +214,8 @@ export function PhotoList({
             </div>
             {captions && (
               <input
-                aria-label={`Caption for ${image.alt}`}
-                placeholder="Caption"
+                aria-label={`Keterangan untuk ${image.alt}`}
+                placeholder="Keterangan"
                 maxLength={200}
                 value={caption}
                 onChange={(event) =>
@@ -240,7 +239,7 @@ export function PhotoList({
             className="flex size-36 flex-col items-center justify-center gap-2 rounded-lg border-2 border-main border-dashed text-main-strong hover:bg-blush"
           >
             <Icon name="plus" className="size-7" />
-            Add photos
+            Tambah foto
           </button>
         </li>
       </ul>

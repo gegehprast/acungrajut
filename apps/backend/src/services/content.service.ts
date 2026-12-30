@@ -114,7 +114,7 @@ export const getPublishedPage = (slug: string) =>
     const page = await db.query.pages.findFirst({
       where: and(eq(pages.slug, slug), eq(pages.published, true)),
     })
-    if (!page) throw new NotFoundError("Page not found")
+    if (!page) throw new NotFoundError("Halaman tidak ditemukan")
     return page
   })
 
@@ -141,7 +141,7 @@ export const savePage = (id: string | null, input: PageInput) =>
           .where(eq(pages.id, id))
           .returning()
       : await db.insert(pages).values(input).returning()
-    if (!row) throw new NotFoundError("Page not found")
+    if (!row) throw new NotFoundError("Halaman tidak ditemukan")
     await invalidateCache()
     return { id: row.id }
   })

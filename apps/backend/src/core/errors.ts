@@ -21,31 +21,33 @@ export class ValidationError extends AppError {
 }
 
 export class AuthRequiredError extends AppError {
-  public constructor(message = "Please sign in to continue") {
+  public constructor(message = "Silakan masuk untuk melanjutkan") {
     super(message, ERROR_CODES.AUTH_REQUIRED, 401)
   }
 }
 
 export class InvalidCredentialsError extends AppError {
-  public constructor(message = "Wrong email or password") {
+  public constructor(message = "Email atau kata sandi salah") {
     super(message, ERROR_CODES.INVALID_CREDENTIALS, 401)
   }
 }
 
 export class InvalidTokenError extends AppError {
-  public constructor(message = "This link is invalid or has expired") {
+  public constructor(
+    message = "Tautan ini tidak berlaku atau sudah kedaluwarsa",
+  ) {
     super(message, ERROR_CODES.TOKEN_INVALID, 400)
   }
 }
 
 export class ForbiddenError extends AppError {
-  public constructor(message = "You are not allowed to do this") {
+  public constructor(message = "Anda tidak punya akses untuk ini") {
     super(message, ERROR_CODES.FORBIDDEN, 403)
   }
 }
 
 export class NotFoundError extends AppError {
-  public constructor(message = "Not found") {
+  public constructor(message = "Tidak ditemukan") {
     super(message, ERROR_CODES.NOT_FOUND, 404)
   }
 }
@@ -59,7 +61,7 @@ export class ConflictError extends AppError {
 export class RateLimitError extends AppError {
   public constructor(public readonly retryAfter: number) {
     super(
-      "Too many attempts. Please wait a moment and try again.",
+      "Terlalu banyak percobaan. Silakan tunggu sebentar lalu coba lagi.",
       ERROR_CODES.RATE_LIMIT_EXCEEDED,
       429,
     )
@@ -68,6 +70,6 @@ export class RateLimitError extends AppError {
 
 export class DatabaseError extends AppError {
   public constructor() {
-    super("Something went wrong on our side", ERROR_CODES.DATABASE_ERROR, 500)
+    super("Terjadi kesalahan di sistem kami", ERROR_CODES.DATABASE_ERROR, 500)
   }
 }

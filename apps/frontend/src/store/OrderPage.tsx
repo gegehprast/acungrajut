@@ -22,7 +22,7 @@ export function OrderPage() {
   const { number = "" } = useParams()
   const [search] = useSearchParams()
   const key = search.get("key") ?? undefined
-  useTitle(`Order ${number}`)
+  useTitle(`Pesanan ${number}`)
   const params = { path: { number }, query: key ? { key } : {} }
   const order = useQuery({
     queryKey: ["order", number, key],
@@ -31,7 +31,7 @@ export function OrderPage() {
 
   return (
     <>
-      <PageHeader title="Your order">{number}</PageHeader>
+      <PageHeader title="Pesanan Anda">{number}</PageHeader>
       <Container className="max-w-5xl">
         <QueryView query={order}>
           {(data) => <OrderDetails order={data} orderKey={key} />}
@@ -92,14 +92,14 @@ function OrderDetails({
   const cancel = useMutation({
     mutationFn: () =>
       unwrap(api.POST("/api/orders/{number}/cancel", { params })),
-    onSuccess: () => showToast("Your order was cancelled"),
+    onSuccess: () => showToast("Pesanan Anda dibatalkan"),
     onError: showError,
     onSettled: refresh,
   })
   const received = useMutation({
     mutationFn: () =>
       unwrap(api.POST("/api/orders/{number}/received", { params })),
-    onSuccess: () => showToast("Enjoy your new bag!"),
+    onSuccess: () => showToast("Semoga Anda suka rajutannya!"),
     onError: showError,
     onSettled: refresh,
   })
@@ -108,7 +108,7 @@ function OrderDetails({
     <>
       {order.status === "cancelled" ? (
         <Alert>
-          This order was cancelled.{" "}
+          Pesanan ini dibatalkan.{" "}
           {order.events.findLast(({ status }) => status === "cancelled")?.note}
         </Alert>
       ) : (
@@ -122,18 +122,18 @@ function OrderDetails({
           )}
           {order.status === "payment_review" && (
             <Alert tone="info">
-              Thank you! We are checking your payment and will email you as soon
-              as it is confirmed.
+              Terima kasih! Pembayaran Anda sedang kami periksa. Kami kabari
+              lewat email begitu sudah dikonfirmasi.
             </Alert>
           )}
           {order.status === "shipped" && (
             <div className="rounded-xl bg-blush p-6">
               <p className="text-lg">
-                Your order is on its way with {order.shippingMethod}.
+                Pesanan Anda sedang dikirim lewat {order.shippingMethod}.
                 {order.trackingNumber && (
                   <>
                     {" "}
-                    Tracking number: <strong>{order.trackingNumber}</strong>
+                    Nomor resi: <strong>{order.trackingNumber}</strong>
                   </>
                 )}
               </p>
@@ -142,13 +142,13 @@ function OrderDetails({
                 busy={received.isPending}
                 onClick={() => received.mutate()}
               >
-                I have received it
+                Sudah saya terima
               </Button>
             </div>
           )}
 
           <section>
-            <h2 className="mb-4 font-semibold text-2xl">Items</h2>
+            <h2 className="mb-4 font-semibold text-2xl">Barang</h2>
             <ul className="space-y-4">
               {order.items.map((item) => (
                 <li key={item.id} className="flex items-center gap-4">
@@ -158,12 +158,16 @@ function OrderDetails({
                     className="size-20 rounded-lg border-4 border-secondary"
                   />
                   <div className="flex-1">
-                    <Link
-                      to={`/products/${item.productSlug}`}
-                      className="font-medium hover:text-main-strong"
-                    >
-                      {item.productName}
-                    </Link>
+                    {item.productSlug ? (
+                      <Link
+                        to={`/products/${item.productSlug}`}
+                        className="font-medium hover:text-main-strong"
+                      >
+                        {item.productName}
+                      </Link>
+                    ) : (
+                      <p className="font-medium">{item.productName}</p>
+                    )}
                     <p className="text-ink-soft">
                       {item.variantName && `${item.variantName}, `}
                       {item.quantity} × {formatPrice(item.price)}
@@ -178,7 +182,7 @@ function OrderDetails({
           </section>
 
           <section>
-            <h2 className="mb-4 font-semibold text-2xl">History</h2>
+            <h2 className="mb-4 font-semibold text-2xl">Riwayat</h2>
             <ol className="space-y-3">
               {order.events.map((event) => (
                 <li key={event.id} className="flex flex-wrap gap-x-4">
@@ -197,12 +201,12 @@ function OrderDetails({
 
         <aside className="h-fit space-y-6 rounded-xl bg-blush p-6">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-xl">Summary</h2>
+            <h2 className="font-semibold text-xl">Ringkasan</h2>
             <StatusBadge status={order.status} />
           </div>
           <OrderTotals {...order} />
           <div>
-            <h3 className="mb-1 font-medium">Delivery</h3>
+            <h3 className="mb-1 font-medium">Pengiriman</h3>
             <address className="text-ink-soft not-italic">
               {order.recipient}
               <br />
@@ -219,10 +223,10 @@ function OrderDetails({
               size="sm"
               busy={cancel.isPending}
               onClick={() => {
-                if (confirm("Cancel this order?")) cancel.mutate()
+                if (confirm("Batalkan pesanan ini?")) cancel.mutate()
               }}
             >
-              Cancel order
+              Batalkan pesanan
             </Button>
           )}
         </aside>
@@ -245,7 +249,7 @@ function Payment({
   const upload = useMutation({
     mutationFn: (file: File) =>
       uploadFile(`/api/orders/${order.number}/payment-proof${query}`, file),
-    onSuccess: () => showToast("Payment proof received, thank you!"),
+    onSuccess: () => showToast("Bukti pembayaran kami terima, terima kasih!"),
     onError: showError,
     onSettled: onDone,
   })
@@ -258,7 +262,7 @@ function Payment({
       await navigator.clipboard.writeText(value)
       setCopied(value)
     } catch {
-      showToast("Copying isn't possible in this browser", "error")
+      showToast("Browser ini tidak bisa menyalin", "error")
     }
   }
 
@@ -266,7 +270,7 @@ function Payment({
     <section className="rounded-xl border-4 border-secondary p-6 shadow-item">
       {wasRejected && (
         <Alert className="mb-5">
-          We could not confirm your payment. {rejected.note}
+          Pembayaran Anda belum bisa kami konfirmasi. {rejected.note}
         </Alert>
       )}
       <h2 className="font-semibold text-2xl">
@@ -274,8 +278,8 @@ function Payment({
       </h2>
       {order.expiresAt && (
         <p className="mt-1 text-ink-soft">
-          Before {formatDateTime(order.expiresAt)}. After that, the order is
-          cancelled automatically.
+          Sebelum {formatDateTime(order.expiresAt)}. Setelah itu pesanan
+          dibatalkan otomatis.
         </p>
       )}
       <ul className="mt-5 space-y-3">
@@ -294,7 +298,7 @@ function Payment({
               size="sm"
               onClick={() => copy(account.number)}
             >
-              {copied === account.number ? "Copied" : "Copy number"}
+              {copied === account.number ? "Tersalin" : "Salin nomor"}
             </Button>
           </li>
         ))}
@@ -303,7 +307,7 @@ function Payment({
         className={`mt-5 flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-main-strong px-6 py-3.5 font-semibold text-lg text-white hover:bg-main-dark has-focus-visible:outline-3 ${upload.isPending ? "animate-pulse" : ""}`}
       >
         <Icon name="image" />
-        {upload.isPending ? "Uploading..." : "Upload payment proof"}
+        {upload.isPending ? "Mengunggah..." : "Unggah bukti pembayaran"}
         <input
           type="file"
           accept="image/*"

@@ -9,19 +9,45 @@ export const Email = z
   .trim()
   .toLowerCase()
   .max(254)
-  .pipe(z.email("Enter a valid email address"))
+  .pipe(z.email("Masukkan alamat email yang benar"))
 
 export const Phone = z
   .string()
   .trim()
-  .regex(/^\+?[\d\s-]{8,20}$/, "Enter a valid phone number")
+  .regex(/^\+?[\d\s-]{8,20}$/, "Masukkan nomor telepon yang benar")
 
 const requiredText = (max: number) =>
-  z.string().trim().min(1, "This field is required").max(max)
+  z.string().trim().min(1, "Wajib diisi").max(max)
 
 export const RequiredText = requiredText
 
 export const Rupiah = z.number().int().min(0).max(1_000_000_000)
+
+/** What every checkout needs, for the cart and for custom work */
+export const CheckoutBodySchema = z.object({
+  email: Email,
+  recipient: RequiredText(100),
+  phone: Phone,
+  addressLine: RequiredText(300),
+  city: RequiredText(100),
+  province: RequiredText(100),
+  postalCode: z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/, "Kode pos terdiri dari 5 angka"),
+  note: z.string().trim().max(500),
+  shippingMethodId: z.uuid("Pilih metode pengiriman"),
+  expectedTotal: z.number().int().min(0),
+})
+
+export const ShippingOptionSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    description: z.string(),
+    cost: z.number(),
+  })
+  .meta({ id: "ShippingOption" })
 
 export const ImageSchema = z
   .object({
@@ -45,6 +71,7 @@ export const ProductCardSchema = z
     maxPrice: z.number(),
     compareAtPrice: z.number().nullable(),
     inStock: z.boolean(),
+    madeToOrder: z.boolean(),
     image: ImageSchema.nullable(),
   })
   .meta({ id: "ProductCard" })

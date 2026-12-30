@@ -41,7 +41,7 @@ async function metaFor(
     const result = await getProductBySlug(slug)
     if (result.isErr()) {
       return {
-        title: "Not found",
+        title: "Tidak ditemukan",
         description: "",
         status: result.error.statusCode,
       }
@@ -70,7 +70,9 @@ async function metaFor(
           offerCount: prices.length,
           availability: product.variants.some(({ stock }) => stock > 0)
             ? "https://schema.org/InStock"
-            : "https://schema.org/OutOfStock",
+            : product.madeToOrder
+              ? "https://schema.org/MadeToOrder"
+              : "https://schema.org/OutOfStock",
         },
       },
     }
@@ -80,7 +82,7 @@ async function metaFor(
     const result = await getPublishedPage(slug)
     if (result.isErr()) {
       return {
-        title: "Not found",
+        title: "Tidak ditemukan",
         description: "",
         status: result.error.statusCode,
       }
@@ -90,9 +92,10 @@ async function metaFor(
   }
 
   const titles: Record<string, string> = {
-    collection: "Collection",
-    gallery: "Gallery",
-    contact: "Contact",
+    collection: "Koleksi",
+    custom: "Pesan Custom",
+    gallery: "Galeri",
+    contact: "Kontak",
   }
   const title = titles[section ?? ""]
   return { title: title ?? "", description: store.metaDescription }
@@ -165,7 +168,9 @@ export async function buildSitemap(): Promise<string> {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...["/", "/collection", "/gallery", "/contact"].map((page) => entry(page)),
+    ...["/", "/collection", "/custom", "/gallery", "/contact"].map((page) =>
+      entry(page),
+    ),
     ...categoryRows.map(({ slug }) => entry(`/collection?category=${slug}`)),
     ...productRows.map((row) => entry(`/products/${row.slug}`, row.updatedAt)),
     ...pageRows.map((row) => entry(`/pages/${row.slug}`, row.updatedAt)),
@@ -181,6 +186,7 @@ Disallow: /account
 Disallow: /cart
 Disallow: /checkout
 Disallow: /orders
+Disallow: /custom/
 
 Sitemap: ${config.APP_URL}/sitemap.xml
 `

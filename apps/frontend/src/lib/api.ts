@@ -33,11 +33,11 @@ function toApiError(body: unknown, status: number): ApiError {
     const fields = Object.fromEntries(
       details.map((detail) => [detail.field, detail.message]),
     )
-    return new ApiError("Please check the marked fields", status, fields)
+    return new ApiError("Silakan periksa isian yang ditandai", status, fields)
   }
-  if (status === 413) return new ApiError("This file is too large", status)
+  if (status === 413) return new ApiError("Berkas ini terlalu besar", status)
   return new ApiError(
-    message ?? "Something went wrong. Please try again.",
+    message ?? "Terjadi kesalahan. Silakan coba lagi.",
     status,
   )
 }
@@ -50,7 +50,7 @@ export async function unwrap<T>(
   try {
     result = await call
   } catch {
-    throw new ApiError("Can't reach the shop. Check your connection.", 0)
+    throw new ApiError("Tidak bisa terhubung ke toko. Periksa koneksi Anda.", 0)
   }
   if (!result.response.ok || result.data === undefined) {
     throw toApiError(result.error, result.response.status)
@@ -66,7 +66,7 @@ export async function uploadFile<T>(path: string, file: File): Promise<T> {
   try {
     response = await fetch(path, { method: "POST", body: form })
   } catch {
-    throw new ApiError("Can't reach the shop. Check your connection.", 0)
+    throw new ApiError("Tidak bisa terhubung ke toko. Periksa koneksi Anda.", 0)
   }
   const body: unknown = await response.json().catch(() => null)
   if (!response.ok) throw toApiError(body, response.status)

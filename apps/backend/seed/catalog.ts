@@ -19,39 +19,54 @@ interface DemoProduct {
   }>
 }
 
+/** The shop only shows categories that have products */
 export const demoCategories = [
   {
     slug: "totes",
-    name: "Totes",
-    description:
-      "Roomy shoulder bags for the market, the office and the beach.",
+    name: "Tote",
+    description: "Tas bahu yang lega untuk ke pasar, kantor, atau pantai.",
   },
   {
     slug: "slings",
-    name: "Slings",
-    description: "Cross-body bags that keep your hands free.",
+    name: "Tas Selempang",
+    description: "Tas yang membuat kedua tangan tetap bebas.",
   },
   {
     slug: "pouches",
-    name: "Pouches & clutches",
-    description: "Small bags for make-up, cables and evenings out.",
+    name: "Pouch & Clutch",
+    description: "Untuk alat rias, kabel, atau acara malam.",
   },
   {
     slug: "backpacks",
-    name: "Backpacks",
-    description: "Light crocheted backpacks with drawstring closures.",
+    name: "Ransel",
+    description: "Ransel rajut yang ringan.",
+  },
+  {
+    slug: "purses",
+    name: "Dompet",
+    description: "Dompet rajut untuk uang, kartu, dan barang kecil.",
+  },
+  {
+    slug: "hats",
+    name: "Topi",
+    description: "Topi rajut untuk anak dan dewasa.",
+  },
+  {
+    slug: "keychains",
+    name: "Gantungan Kunci",
+    description: "Hiasan kecil untuk kunci dan tas.",
   },
 ]
 
-const COTTON = "Cotton yarn, fabric lining"
+const COTTON = "Benang katun, lapisan kain"
 
 export const demoProducts: DemoProduct[] = [
   {
     slug: "granny-square-tote",
-    name: "Granny Square Tote",
+    name: "Tote Granny Square",
     category: "totes",
     description:
-      "Every square on this tote is crocheted on its own and joined by hand, so the colours fall differently on each bag.\n\n- Long shoulder handles\n- Open top\n- Colours vary slightly from the photo",
+      "Setiap kotak dirajut satu per satu lalu disambung dengan tangan, jadi susunan warnanya selalu berbeda.\n\n- Tali bahu panjang\n- Bagian atas terbuka\n- Warna bisa sedikit berbeda dari foto",
     material: COTTON,
     dimensions: "36 × 34 × 10 cm",
     weightGrams: 450,
@@ -61,26 +76,26 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "maroon-stripe-tote",
-    name: "Maroon Stripe Tote",
+    name: "Tote Garis Marun",
     category: "totes",
     description:
-      "Mustard shell stitches run across a deep maroon base. The handles are worked in one piece with the body, so there is no seam to give way.",
+      "Tusuk kerang warna mustard di atas dasar marun tua. Talinya dirajut menyatu dengan badan tas, jadi tidak ada sambungan yang bisa lepas.",
     material: COTTON,
     dimensions: "38 × 30 × 10 cm",
     weightGrams: 400,
     featured: true,
     focusY: 52,
     variants: [
-      { name: "Regular", price: 285_000, stock: 6 },
-      { name: "Large", price: 335_000, stock: 3 },
+      { name: "Reguler", price: 285_000, stock: 6 },
+      { name: "Besar", price: 335_000, stock: 3 },
     ],
   },
   {
     slug: "rainbow-stripe-tote",
-    name: "Rainbow Stripe Tote",
+    name: "Tote Garis Pelangi",
     category: "totes",
     description:
-      "Narrow stripes made with leftover yarn from other bags, finished with a row of yellow flowers down one side.",
+      "Garis-garis tipis dari sisa benang rajutan lain, dengan sederet bunga kuning di satu sisi.",
     material: COTTON,
     dimensions: "40 × 28 × 12 cm",
     weightGrams: 420,
@@ -90,11 +105,11 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "espresso-drawstring",
-    name: "Espresso Drawstring Bag",
+    name: "Tas Serut Espresso",
     category: "totes",
     description:
-      "A loose, slouchy knit in dark brown that closes with a braided drawstring. The slim handle sits comfortably on the shoulder.",
-    material: "Polyester yarn, fabric lining",
+      "Rajutan longgar warna cokelat tua yang ditutup dengan tali serut kepang. Talinya ramping dan nyaman di bahu.",
+    material: "Benang poliester, lapisan kain",
     dimensions: "32 × 34 cm",
     weightGrams: 350,
     featured: true,
@@ -103,10 +118,10 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "ocean-ombre-sling",
-    name: "Ocean Ombre Sling",
+    name: "Selempang Ombre Laut",
     category: "slings",
     description:
-      "Fades from pale grey to deep navy, with three crocheted roses on the front. The strap is worked in matching stripes.",
+      "Gradasi dari abu muda ke biru dongker, dengan tiga mawar rajut di bagian depan. Talinya bergaris senada.",
     material: COTTON,
     dimensions: "28 × 18 × 6 cm",
     weightGrams: 280,
@@ -116,11 +131,11 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "scarlet-scales-sling",
-    name: "Scarlet Scales Sling",
+    name: "Selempang Sisik Merah",
     category: "slings",
     description:
-      "Overlapping crocodile stitches give this red sling its scales. A row of pearl beads marks the edge.",
-    material: "Cotton yarn, pearl beads, fabric lining",
+      "Tusuk buaya yang bertumpuk membentuk sisik pada tas selempang merah ini. Tepinya dihiasi sederet manik mutiara.",
+    material: "Benang katun, manik mutiara, lapisan kain",
     dimensions: "26 × 18 × 6 cm",
     weightGrams: 320,
     featured: true,
@@ -129,10 +144,10 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "mint-houndstooth-sling",
-    name: "Mint Houndstooth Sling",
+    name: "Selempang Houndstooth Mint",
     category: "slings",
     description:
-      "A small upright sling in a mint and grey houndstooth stitch. Just right for a phone, keys and a wallet.",
+      "Tas selempang kecil bermotif houndstooth mint dan abu. Pas untuk ponsel, kunci, dan dompet.",
     material: COTTON,
     dimensions: "18 × 21 × 4 cm",
     weightGrams: 220,
@@ -142,11 +157,11 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "dusty-rose-bucket",
-    name: "Dusty Rose Shoulder Bag",
+    name: "Tas Bahu Dusty Rose",
     category: "slings",
     description:
-      "Ribbed stitches in a muted rose, hung from a slim handle with metal rings.",
-    material: "Cotton yarn, synthetic leather handle",
+      "Rajutan bergaris timbul warna mawar lembut, dengan tali ramping dan ring logam.",
+    material: "Benang katun, tali kulit sintetis",
     dimensions: "22 × 24 × 6 cm",
     weightGrams: 300,
     featured: true,
@@ -155,10 +170,10 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "ruby-lace-flap",
-    name: "Ruby Lace Flap Bag",
+    name: "Tas Renda Rubi",
     category: "slings",
     description:
-      "A cream lace doily folds over a ruby body and fastens with a crocheted button.",
+      "Renda warna krem menutup badan tas merah rubi, dikunci dengan kancing rajut.",
     material: COTTON,
     dimensions: "24 × 22 × 8 cm",
     weightGrams: 300,
@@ -168,10 +183,10 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "blue-blossom-pouch",
-    name: "Blue Blossom Pouch",
+    name: "Pouch Bunga Biru",
     category: "pouches",
     description:
-      "Cream above, denim blue below, and three large crocheted flowers across the front. Closes with a zip.",
+      "Krem di atas, biru denim di bawah, dengan tiga bunga rajut besar di bagian depan. Ditutup dengan ritsleting.",
     material: COTTON,
     dimensions: "30 × 22 cm",
     weightGrams: 240,
@@ -181,10 +196,10 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "lava-gray-clutch",
-    name: "Lava Gray Clutch",
+    name: "Clutch Abu Lava",
     category: "pouches",
     description:
-      "A plain, tightly crocheted clutch in lava gray with a beaded tassel on the zip.",
+      "Clutch polos warna abu lava dengan rajutan rapat dan rumbai manik di ritsletingnya.",
     material: COTTON,
     dimensions: "28 × 16 cm",
     weightGrams: 200,
@@ -194,10 +209,10 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "sage-two-tone-pouch",
-    name: "Sage Two-Tone Pouch",
+    name: "Pouch Sage Dua Warna",
     category: "pouches",
     description:
-      "A wide pouch in sage green with a contrasting taupe band. Stands upright on its flat base.",
+      "Pouch lebar warna hijau sage dengan pita cokelat keabuan. Alasnya datar sehingga bisa berdiri tegak.",
     material: COTTON,
     dimensions: "26 × 17 × 8 cm",
     weightGrams: 220,
@@ -207,10 +222,10 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "sunset-melange-purse",
-    name: "Sunset Melange Purse",
-    category: "pouches",
+    name: "Dompet Melange Senja",
+    category: "purses",
     description:
-      "Variegated yarn in orange, cream and lilac makes a different pattern on every purse. Comes with a wrist loop.",
+      "Benang sembur oranye, krem, dan lila membuat pola yang berbeda di setiap dompet. Dilengkapi tali pergelangan.",
     material: COTTON,
     dimensions: "20 × 14 × 4 cm",
     weightGrams: 150,
@@ -220,10 +235,10 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "flower-garden-pouch",
-    name: "Flower Garden Pouch",
+    name: "Pouch Taman Bunga",
     category: "pouches",
     description:
-      "Rows of small flowers in different colours on a dark red pouch with a zip.",
+      "Deretan bunga kecil warna-warni di atas pouch merah tua dengan ritsleting.",
     material: COTTON,
     dimensions: "24 × 16 cm",
     weightGrams: 210,
@@ -233,10 +248,10 @@ export const demoProducts: DemoProduct[] = [
   },
   {
     slug: "berry-stripe-backpack",
-    name: "Berry Stripe Backpack",
+    name: "Ransel Garis Beri",
     category: "backpacks",
     description:
-      "A small backpack in berry stripes. The flap buttons down over a drawstring opening.",
+      "Ransel kecil bergaris warna beri. Penutupnya dikancingkan di atas bukaan serut.",
     material: COTTON,
     dimensions: "26 × 30 × 12 cm",
     weightGrams: 480,
@@ -249,20 +264,20 @@ export const demoProducts: DemoProduct[] = [
 export const demoPages = [
   {
     slug: "about",
-    title: "About us",
-    summary: "How Acung Rajut bags are made.",
-    body: "*Rajut* is Indonesian for knitting and crochet, and that is all we do.\n\nEvery bag is made by hand, from the first loop to the lining. That is why we make small batches, and why two bags of the same design are never exactly alike.\n\n*This is example text. Replace it with your own story under Pages in the admin panel.*",
+    title: "Tentang kami",
+    summary: "Apa saja bisa dirajut.",
+    body: "Acung Rajut membuat barang rajutan tangan: tas, topi, dompet, gantungan kunci, dan apa pun yang bisa dibentuk dari benang.\n\nKami tidak memproduksi massal. Setiap barang dirajut satu per satu sesuai permintaan. Yang Anda lihat di toko ini adalah kumpulan karya yang pernah kami buat.\n\nSuka salah satunya? Pesan apa adanya, minta warna atau ukuran lain, atau ceritakan ide Anda sendiri lewat [Pesan Custom](/custom).\n\n*Ini teks contoh. Ganti dengan cerita Anda sendiri di menu Halaman pada panel admin.*",
   },
   {
     slug: "how-to-order",
-    title: "How to order",
-    summary: "Ordering, paying and tracking your parcel.",
-    body: "1. Add a bag to your cart and check out. You don't need an account.\n2. Transfer the total to the bank account shown on your order page.\n3. Upload a photo or screenshot of your transfer.\n4. We check the payment and send you the tracking number by email.\n\nUnpaid orders are cancelled automatically, so that others can buy the bag.",
+    title: "Cara memesan",
+    summary: "Pesan apa adanya, minta penyesuaian, atau buat dari nol.",
+    body: "## Pesan apa adanya\n\n1. Masukkan barang ke keranjang lalu checkout. Anda tidak perlu punya akun.\n2. Transfer totalnya ke rekening yang tertera di halaman pesanan.\n3. Unggah foto atau tangkapan layar bukti transfer.\n4. Setelah pembayaran kami periksa, pesanan Anda kami siapkan. Barang yang belum tersedia kami rajut dulu untuk Anda.\n\n## Minta penyesuaian\n\nIngin warna, ukuran, atau detail yang berbeda? Pilih *Minta penyesuaian* di halaman barang dan jelaskan yang ingin diubah.\n\n## Pesan custom\n\n1. Ceritakan ide Anda di [Pesan Custom](/custom). Foto contoh sangat membantu.\n2. Kami mengirimkan penawaran harga lewat email.\n3. Kalau cocok, setujui penawarannya lalu bayar seperti pesanan biasa.\n\nPesanan yang tidak dibayar sampai batas waktunya akan dibatalkan otomatis.",
   },
   {
     slug: "care",
-    title: "Caring for your bag",
-    summary: "Keep a crocheted bag in shape.",
-    body: "- Wash by hand in cold water with a mild detergent.\n- Press the water out in a towel. Don't wring it.\n- Dry flat in the shade.\n- Don't hang a heavy bag for a long time, since the yarn stretches.",
+    title: "Merawat rajutan",
+    summary: "Supaya rajutan awet dan tidak melar.",
+    body: "- Cuci dengan tangan memakai air dingin dan detergen lembut.\n- Tekan dengan handuk untuk mengeluarkan air. Jangan diperas.\n- Keringkan mendatar di tempat teduh.\n- Jangan menggantung barang yang berat terlalu lama, karena benangnya bisa melar.",
   },
 ]

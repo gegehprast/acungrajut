@@ -24,9 +24,9 @@ export const productStatuses: Record<
   Status,
   { label: string; tone: BadgeTone }
 > = {
-  active: { label: "For sale", tone: "green" },
-  draft: { label: "Draft", tone: "neutral" },
-  archived: { label: "Archived", tone: "neutral" },
+  active: { label: "Dijual", tone: "green" },
+  draft: { label: "Draf", tone: "neutral" },
+  archived: { label: "Diarsipkan", tone: "neutral" },
 }
 
 const isStatus = (value: string): value is Status => value in productStatuses
@@ -46,15 +46,15 @@ export function ProductsPage() {
   })
   return (
     <>
-      <AdminHeader title="Products">
-        <ButtonLink to="/admin/products/new">Add a product</ButtonLink>
+      <AdminHeader title="Barang">
+        <ButtonLink to="/admin/products/new">Tambah barang</ButtonLink>
       </AdminHeader>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <FilterTabs
           value={list.filter}
           onChange={list.setFilter}
           options={[
-            { value: "", label: "All" },
+            { value: "", label: "Semua" },
             ...Object.entries(productStatuses).map(([value, { label }]) => ({
               value,
               label,
@@ -64,15 +64,15 @@ export function ProductsPage() {
         <SearchBox
           value={list.search}
           onChange={list.setSearch}
-          placeholder="Name or SKU"
+          placeholder="Nama atau SKU"
         />
       </div>
       <QueryView query={products}>
         {({ items, total, page, pageSize }) => (
           <>
             <Table
-              head={["Product", "Price", "Stock", "Status"]}
-              empty={items.length === 0 && "No products here."}
+              head={["Barang", "Harga", "Stok siap kirim", "Status"]}
+              empty={items.length === 0 && "Tidak ada barang di sini."}
             >
               {items.map((product) => {
                 const status = productStatuses[product.status]
@@ -92,19 +92,23 @@ export function ProductsPage() {
                       </Link>
                     </td>
                     <td className="whitespace-nowrap">
-                      {product.maxPrice > product.price && "From "}
+                      {product.maxPrice > product.price && "Mulai "}
                       {formatPrice(product.price)}
                     </td>
                     <td>
                       {product.stock > 0 ? (
                         product.stock
                       ) : (
-                        <Badge tone="red">Sold out</Badge>
+                        <Badge tone={product.madeToOrder ? "neutral" : "red"}>
+                          {product.madeToOrder ? "Sesuai pesanan" : "Habis"}
+                        </Badge>
                       )}
                     </td>
                     <td className="space-x-2">
                       <Badge tone={status.tone}>{status.label}</Badge>
-                      {product.featured && <Badge tone="pink">Featured</Badge>}
+                      {product.featured && (
+                        <Badge tone="pink">Di beranda</Badge>
+                      )}
                     </td>
                   </tr>
                 )

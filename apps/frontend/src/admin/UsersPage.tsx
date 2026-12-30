@@ -20,8 +20,8 @@ type User = Schemas["AdminUser"]
 type Role = User["role"]
 
 const roles: Record<Role, string> = {
-  customer: "Customer",
-  staff: "Staff",
+  customer: "Pelanggan",
+  staff: "Staf",
   admin: "Admin",
 }
 const isRole = (value: string): value is Role => value in roles
@@ -47,47 +47,47 @@ export function UsersPage({ me }: { me: Schemas["Me"] }) {
           body: { role, disabled },
         }),
       ),
-    onSuccess: (_, user) => showToast(`${user.name} was updated`),
+    onSuccess: (_, user) => showToast(`${user.name} sudah diperbarui`),
     onError: showError,
     onSettled: () => client.invalidateQueries({ queryKey: ["admin", "users"] }),
   })
 
   return (
     <>
-      <AdminHeader title="Users" />
+      <AdminHeader title="Pengguna" />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <FilterTabs
           value={list.filter}
           onChange={list.setFilter}
           options={[
-            { value: "", label: "Everyone" },
-            { value: "customer", label: "Customers" },
-            { value: "staff", label: "Staff" },
-            { value: "admin", label: "Admins" },
+            { value: "", label: "Semua" },
+            { value: "customer", label: "Pelanggan" },
+            { value: "staff", label: "Staf" },
+            { value: "admin", label: "Admin" },
           ]}
         />
         <SearchBox
           value={list.search}
           onChange={list.setSearch}
-          placeholder="Name or email"
+          placeholder="Nama atau email"
         />
       </div>
       <p className="mb-5 max-w-prose text-ink-soft">
-        Staff can manage orders, products and content. Only admins can open this
-        page and the settings.
+        Staf bisa mengelola pesanan, barang, dan isi situs. Halaman ini dan
+        pengaturan hanya bisa dibuka admin.
       </p>
       <QueryView query={users}>
         {({ items, total, page, pageSize }) => (
           <>
             <Table
-              head={["Name", "Since", "Orders", "Spent", "Role", ""]}
-              empty={items.length === 0 && "Nobody here."}
+              head={["Nama", "Sejak", "Pesanan", "Total belanja", "Peran", ""]}
+              empty={items.length === 0 && "Tidak ada siapa-siapa di sini."}
             >
               {items.map((user) => (
                 <tr key={user.id}>
                   <td>
                     <span className="font-medium">{user.name}</span>{" "}
-                    {user.disabled && <Badge tone="red">Disabled</Badge>}
+                    {user.disabled && <Badge tone="red">Nonaktif</Badge>}
                     <span className="block text-ink-soft text-sm">
                       {user.email}
                     </span>
@@ -101,7 +101,7 @@ export function UsersPage({ me }: { me: Schemas["Me"] }) {
                   </td>
                   <td>
                     <select
-                      aria-label={`Role of ${user.name}`}
+                      aria-label={`Peran ${user.name}`}
                       value={user.role}
                       disabled={user.id === me.id || update.isPending}
                       onChange={({ target }) =>
@@ -126,7 +126,7 @@ export function UsersPage({ me }: { me: Schemas["Me"] }) {
                           update.mutate({ ...user, disabled: !user.disabled })
                         }
                       >
-                        {user.disabled ? "Enable" : "Disable"}
+                        {user.disabled ? "Aktifkan" : "Nonaktifkan"}
                       </Button>
                     )}
                   </td>

@@ -37,7 +37,9 @@ export interface ProductCard {
   price: number
   maxPrice: number
   compareAtPrice: number | null
+  /** At least one is finished and can be sent right away */
   inStock: boolean
+  madeToOrder: boolean
   image: Image | null
 }
 
@@ -109,6 +111,7 @@ async function findCards(options: {
       name: product.name,
       ...offer,
       inStock: stock > 0,
+      madeToOrder: product.madeToOrder,
       image: images.get(product.id)?.[0] ?? null,
     } satisfies ProductCard,
   }))
@@ -200,7 +203,7 @@ export const getProductBySlug = (slug: string) =>
       .from(products)
       .leftJoin(categories, eq(categories.id, products.categoryId))
       .where(and(eq(products.slug, slug), eq(products.status, "active")))
-    if (!row) throw new NotFoundError("Product not found")
+    if (!row) throw new NotFoundError("Produk tidak ditemukan")
     const { product, category } = row
 
     const [variants, images, related] = await Promise.all([
@@ -214,7 +217,7 @@ export const getProductBySlug = (slug: string) =>
         where: and(
           eq(products.status, "active"),
           ne(products.id, product.id),
-          gt(offers.stock, 0),
+          or(products.madeToOrder, gt(offers.stock, 0)),
         ),
         // Same category first, then the newest of the rest
         orderBy: [
@@ -233,6 +236,7 @@ export const getProductBySlug = (slug: string) =>
       material: product.material,
       dimensions: product.dimensions,
       weightGrams: product.weightGrams,
+      madeToOrder: product.madeToOrder,
       category: category && { name: category.name, slug: category.slug },
       images: images.get(product.id) ?? [],
       variants: variants.map((variant) => ({
@@ -301,7 +305,7 @@ export const getAdminProduct = (id: string) =>
     const product = await db.query.products.findFirst({
       where: eq(products.id, id),
     })
-    if (!product) throw new NotFoundError("Product not found")
+    if (!product) throw new NotFoundError("Produk tidak ditemukan")
     const [variants, images] = await Promise.all([
       db
         .select()
@@ -323,6 +327,7 @@ export interface ProductInput {
   material: string
   dimensions: string
   weightGrams: number
+  madeToOrder: boolean
   imageIds: string[]
   variants: Array<{
     id?: string
@@ -354,7 +359,7 @@ export const saveProduct = (id: string | null, input: ProductInput) =>
             .where(eq(products.id, id))
             .returning()
         : await tx.insert(products).values(values).returning()
-      if (!product) throw new NotFoundError("Product not found")
+      if (!product) throw new NotFoundError("Produk tidak ditemukan")
 
       await tx
         .delete(productImages)
@@ -406,7 +411,8 @@ export const saveProduct = (id: string | null, input: ProductInput) =>
             ),
           )
           .returning({ id: productVariants.id })
-        if (updated.length === 0) throw new NotFoundError("Variant not found")
+        if (updated.length === 0)
+          throw new NotFoundError("Varian tidak ditemukan")
       }
       return product.id
     })
@@ -420,7 +426,7 @@ export const deleteProduct = (id: string) =>
       .delete(products)
       .where(eq(products.id, id))
       .returning({ id: products.id })
-    if (deleted.length === 0) throw new NotFoundError("Product not found")
+    if (deleted.length === 0) throw new NotFoundError("Produk tidak ditemukan")
     await invalidateCache()
   })
 
@@ -464,7 +470,7 @@ export const saveCategory = (id: string | null, input: CategoryInput) =>
           .where(eq(categories.id, id))
           .returning()
       : await db.insert(categories).values(input).returning()
-    if (!row) throw new NotFoundError("Category not found")
+    if (!row) throw new NotFoundError("Kategori tidak ditemukan")
     await invalidateCache()
     return { id: row.id }
   })

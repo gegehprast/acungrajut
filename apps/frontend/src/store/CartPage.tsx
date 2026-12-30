@@ -8,22 +8,22 @@ import { Container, PageHeader } from "./Layout"
 import { Quantity } from "./Quantity"
 
 export function CartPage() {
-  useTitle("Your cart")
+  useTitle("Keranjang Anda")
   const cart = useCart()
   const change = useCartChange()
 
   return (
     <>
-      <PageHeader title="Your cart" />
+      <PageHeader title="Keranjang Anda" />
       <Container className="max-w-4xl">
         <QueryView query={cart}>
           {({ items, subtotal }) => {
             if (items.length === 0) {
               return (
                 <div className="py-10 text-center">
-                  <p className="text-xl">There's nothing in your cart yet.</p>
+                  <p className="text-xl">Keranjang Anda masih kosong.</p>
                   <ButtonLink to="/collection" size="lg" className="mt-6">
-                    See the collection
+                    Lihat koleksi
                   </ButtonLink>
                 </div>
               )
@@ -73,7 +73,7 @@ export function CartPage() {
                           />
                           <button
                             type="button"
-                            aria-label={`Remove ${item.productName}`}
+                            aria-label={`Hapus ${item.productName}`}
                             className="flex size-11 items-center justify-center rounded-lg text-ink-soft hover:bg-blush hover:text-ink"
                             onClick={() =>
                               change.mutate(
@@ -85,11 +85,19 @@ export function CartPage() {
                             <Icon name="trash" />
                           </button>
                         </div>
+                        {item.quantity <= item.available &&
+                          item.quantity > item.readyStock && (
+                            <p className="mt-2 text-ink-soft">
+                              {item.readyStock > 0
+                                ? `${item.readyStock} siap kirim, sisanya dibuat sesuai pesanan`
+                                : "Dibuat sesuai pesanan"}
+                            </p>
+                          )}
                         {item.quantity > item.available && (
                           <p className="mt-2 font-medium text-red-700">
                             {item.available === 0
-                              ? "Sold out. Please remove it to continue."
-                              : `Only ${item.available} left. Please lower the amount.`}
+                              ? "Sudah habis. Hapus dulu untuk melanjutkan."
+                              : `Tersisa ${item.available}. Silakan kurangi jumlahnya.`}
                           </p>
                         )}
                       </div>
@@ -107,10 +115,10 @@ export function CartPage() {
                     </strong>
                   </p>
                   {unavailable ? (
-                    <Alert>Some items need your attention first.</Alert>
+                    <Alert>Ada barang yang perlu diperiksa dulu.</Alert>
                   ) : (
                     <ButtonLink to="/checkout" size="lg">
-                      Check out
+                      Checkout
                     </ButtonLink>
                   )}
                 </div>

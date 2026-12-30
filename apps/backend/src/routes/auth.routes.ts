@@ -37,8 +37,8 @@ import { Email, Phone, RequiredText } from "./schemas"
 
 const Password = z
   .string()
-  .min(8, "Use at least 8 characters")
-  .max(128, "Use at most 128 characters")
+  .min(8, "Gunakan minimal 8 karakter")
+  .max(128, "Gunakan maksimal 128 karakter")
 
 const MeSchema = z
   .object({
@@ -180,7 +180,7 @@ const AddressFields = z.object({
   postalCode: z
     .string()
     .trim()
-    .regex(/^\d{5}$/, "Postal codes have 5 digits"),
+    .regex(/^\d{5}$/, "Kode pos terdiri dari 5 angka"),
   isDefault: z.boolean(),
 })
 

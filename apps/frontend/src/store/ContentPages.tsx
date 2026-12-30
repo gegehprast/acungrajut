@@ -18,7 +18,7 @@ import { useSession, useStorefront, useTitle } from "@/lib/hooks"
 import { ContactLinks, Container, PageHeader } from "./Layout"
 
 export function GalleryPage() {
-  useTitle("Gallery")
+  useTitle("Galeri")
   const [openId, setOpenId] = useState<string | null>(null)
   const gallery = useQuery({
     queryKey: ["gallery"],
@@ -28,7 +28,7 @@ export function GalleryPage() {
 
   return (
     <>
-      <PageHeader title="Gallery" />
+      <PageHeader title="Galeri" />
       <Container>
         <QueryView query={gallery}>
           {(items) => (
@@ -45,7 +45,7 @@ export function GalleryPage() {
                       sizes="(min-width: 1024px) 20vw, (min-width: 768px) 28vw, 45vw"
                       className="h-auto w-full"
                     />
-                    <span className="sr-only">Enlarge {caption}</span>
+                    <span className="sr-only">Perbesar {caption}</span>
                   </button>
                 </li>
               ))}
@@ -54,7 +54,7 @@ export function GalleryPage() {
         </QueryView>
       </Container>
       {open && (
-        <Modal title={open.caption || "Photo"} onClose={() => setOpenId(null)}>
+        <Modal title={open.caption || "Foto"} onClose={() => setOpenId(null)}>
           <Photo
             image={open.image}
             sizes="90vw"
@@ -67,7 +67,7 @@ export function GalleryPage() {
 }
 
 export function ContactPage() {
-  useTitle("Contact")
+  useTitle("Kontak")
   const user = useSession().data?.user
   const store = useStorefront().data?.store
   const address = store?.address
@@ -77,13 +77,13 @@ export function ContactPage() {
 
   return (
     <>
-      <PageHeader title="Contact">
-        Questions about a bag, or an idea for a custom one? Write to us.
+      <PageHeader title="Kontak">
+        Ada pertanyaan? Tulis saja kepada kami.
       </PageHeader>
       <Container className="grid max-w-4xl gap-12 md:grid-cols-[1fr_240px]">
         {sent ? (
           <Alert tone="info" className="h-fit text-lg">
-            Thank you for your message! We will reply by email.
+            Terima kasih atas pesan Anda! Kami akan membalas lewat email.
           </Alert>
         ) : (
           <Form
@@ -100,7 +100,7 @@ export function ContactPage() {
             {(busy) => (
               <>
                 <Input
-                  label="Name"
+                  label="Nama"
                   name="name"
                   autoComplete="name"
                   defaultValue={user?.name}
@@ -112,9 +112,9 @@ export function ContactPage() {
                   autoComplete="email"
                   defaultValue={user?.email}
                 />
-                <Textarea label="Message" name="body" rows={6} />
+                <Textarea label="Pesan" name="body" rows={6} />
                 <Button type="submit" size="lg" busy={busy}>
-                  Send message
+                  Kirim pesan
                 </Button>
               </>
             )}
@@ -122,7 +122,7 @@ export function ContactPage() {
         )}
         <aside className={hasLinks ? "" : "hidden"}>
           <h2 className="mb-3 font-semibold text-xl">
-            {address ? "Find us" : "Elsewhere"}
+            {address ? "Kunjungi kami" : "Kontak lain"}
           </h2>
           <ContactLinks
             withForm={false}
@@ -161,23 +161,23 @@ export function ContentPage() {
 }
 
 export function NotFoundPage() {
-  useTitle("Page not found")
+  useTitle("Halaman tidak ditemukan")
   return (
     <>
-      <PageHeader title="Page not found" />
+      <PageHeader title="Halaman tidak ditemukan" />
       <Container className="text-center">
         <p className="text-xl">
-          This page has unravelled. Try the{" "}
+          Benangnya putus di sini. Coba lihat{" "}
           <Link
             to="/collection"
             className="font-medium text-main-strong underline underline-offset-4"
           >
-            collection
-          </Link>{" "}
-          instead.
+            koleksi kami
+          </Link>
+          .
         </p>
         <ButtonLink to="/" className="mt-6">
-          Go to the home page
+          Ke beranda
         </ButtonLink>
       </Container>
     </>

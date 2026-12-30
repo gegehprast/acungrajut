@@ -23,6 +23,7 @@ const paths = {
   image: "M4 5h16v14H4V5zm0 11l5-5 4 4 3-3 4 4M15 9h.01",
   page: "M6 3h8l4 4v14H6V3zm3 8h6m-6 4h6",
   mail: "M4 6h16v12H4V6zm0 1l8 6 8-6",
+  pencil: "M4 20l1-4L16 5l3 3L8 19l-4 1zm10-13l3 3",
   settings:
     "M12 15a3 3 0 100-6 3 3 0 000 6zm0-12v3m0 12v3m9-9h-3M6 12H3m15.4-6.4l-2.2 2.2M7.8 16.2l-2.2 2.2m12.8 0l-2.2-2.2M7.8 7.8L5.6 5.6",
   external: "M14 4h6v6m0-6L10 14M18 14v6H4V6h6",

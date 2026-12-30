@@ -23,12 +23,12 @@ export function OrderTotals({
         <dd>{formatPrice(subtotal)}</dd>
       </div>
       <div className={row}>
-        <dt>Shipping</dt>
+        <dt>Ongkos kirim</dt>
         <dd>{formatPrice(shippingCost)}</dd>
       </div>
       {discount > 0 && (
         <div className={row}>
-          <dt>Discount{voucherCode && ` (${voucherCode})`}</dt>
+          <dt>Diskon{voucherCode && ` (${voucherCode})`}</dt>
           <dd>-{formatPrice(discount)}</dd>
         </div>
       )}

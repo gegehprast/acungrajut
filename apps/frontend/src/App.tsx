@@ -24,6 +24,7 @@ import {
   GalleryPage,
   NotFoundPage,
 } from "@/store/ContentPages"
+import { CustomPage, CustomRequestPage } from "@/store/CustomPages"
 import { HomePage } from "@/store/HomePage"
 import { StoreLayout } from "@/store/Layout"
 import { OrderPage } from "@/store/OrderPage"
@@ -46,14 +47,14 @@ function CrashPage() {
   console.error(useRouteError())
   return (
     <div className="mx-auto max-w-md px-4 py-32 text-center">
-      <h1 className="font-semibold text-3xl">Something went wrong</h1>
-      <p className="mt-3">Reloading the page usually helps.</p>
+      <h1 className="font-semibold text-3xl">Terjadi kesalahan</h1>
+      <p className="mt-3">Biasanya cukup dengan memuat ulang halaman.</p>
       <button
         type="button"
         onClick={() => window.location.reload()}
         className="mt-6 rounded-lg bg-main-strong px-5 py-2.5 font-semibold text-white"
       >
-        Reload
+        Muat ulang
       </button>
     </div>
   )
@@ -71,6 +72,8 @@ const router = createBrowserRouter([
           { index: true, element: <HomePage /> },
           { path: "collection", element: <CollectionPage /> },
           { path: "products/:slug", element: <ProductPage /> },
+          { path: "custom", element: <CustomPage /> },
+          { path: "custom/:number", element: <CustomRequestPage /> },
           { path: "gallery", element: <GalleryPage /> },
           { path: "contact", element: <ContactPage /> },
           { path: "pages/:slug", element: <ContentPage /> },

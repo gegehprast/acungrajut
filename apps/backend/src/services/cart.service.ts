@@ -88,6 +88,8 @@ export interface CartView {
     quantity: number
     /** How many can be bought right now; 0 when no longer sold */
     available: number
+    /** How many of those are finished; more than this is made to order */
+    readyStock: number
     image: Image | null
   }>
   count: number
@@ -104,7 +106,13 @@ export async function getCartView(cartId: string | null): Promise<CartView> {
     variantName: variant.name,
     price: variant.price,
     quantity,
-    available: product.status === "active" ? variant.stock : 0,
+    available:
+      product.status !== "active"
+        ? 0
+        : product.madeToOrder
+          ? MAX_QUANTITY
+          : variant.stock,
+    readyStock: variant.stock,
     image: image && toImage(image),
   }))
   return {
@@ -134,13 +142,16 @@ export const putCartItem = (
       await tx.select().from(carts).where(eq(carts.id, cartId)).for("update")
 
       const [variant] = await tx
-        .select({ stock: productVariants.stock })
+        .select({
+          stock: productVariants.stock,
+          madeToOrder: products.madeToOrder,
+        })
         .from(productVariants)
         .innerJoin(products, eq(products.id, productVariants.productId))
         .where(
           and(eq(productVariants.id, variantId), eq(products.status, "active")),
         )
-      if (!variant) throw new NotFoundError("This product is no longer sold")
+      if (!variant) throw new NotFoundError("Produk ini tidak dijual lagi")
 
       const [current] = await tx
         .select()
@@ -150,11 +161,14 @@ export const putCartItem = (
         )
       const wanted =
         mode === "add" ? (current?.quantity ?? 0) + quantity : quantity
-      if (wanted > Math.min(variant.stock, MAX_QUANTITY)) {
+      const limit = variant.madeToOrder
+        ? MAX_QUANTITY
+        : Math.min(variant.stock, MAX_QUANTITY)
+      if (wanted > limit) {
         throw new ConflictError(
-          variant.stock === 0
-            ? "Sorry, this is sold out"
-            : `Only ${Math.min(variant.stock, MAX_QUANTITY)} available`,
+          limit === 0
+            ? "Maaf, produk ini sudah habis"
+            : `Paling banyak ${limit} per pesanan`,
         )
       }
 

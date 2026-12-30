@@ -7,9 +7,10 @@ import { Logo } from "./Logo"
 import { WaveLower, WaveUpper } from "./Waves"
 
 const links = [
-  { to: "/collection", label: "Collection" },
-  { to: "/gallery", label: "Gallery" },
-  { to: "/contact", label: "Contact" },
+  { to: "/collection", label: "Koleksi" },
+  { to: "/custom", label: "Pesan Custom" },
+  { to: "/gallery", label: "Galeri" },
+  { to: "/contact", label: "Kontak" },
 ]
 
 export function StoreLayout() {
@@ -19,7 +20,7 @@ export function StoreLayout() {
         href="#content"
         className="sr-only z-50 rounded-lg bg-white px-4 py-2 focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
       >
-        Skip to content
+        Langsung ke isi
       </a>
       <Nav />
       <main id="content" className="flex-1">
@@ -31,7 +32,7 @@ export function StoreLayout() {
 }
 
 const iconButton =
-  "relative flex size-11 items-center justify-center rounded-full hover:bg-white/30"
+  "relative flex size-11 items-center justify-center rounded-full hover:bg-white/15"
 
 function Nav() {
   const { data: cart } = useCart()
@@ -42,11 +43,11 @@ function Nav() {
 
   return (
     <header className="absolute inset-x-0 top-0 z-20">
-      <div className="mx-auto flex h-16 w-11/12 items-center justify-between gap-4 md:h-24 lg:h-32 lg:w-10/12">
+      <div className="mx-auto flex h-16 w-11/12 items-center justify-between gap-4 text-white md:h-24 lg:h-32 lg:w-10/12">
         <button
           type="button"
           aria-label="Menu"
-          className={`${iconButton} -ml-2.5 md:hidden`}
+          className={`${iconButton} -ml-2.5 lg:hidden`}
           onClick={() => setPanel("menu")}
         >
           <Icon name="menu" className="size-7" strokeWidth={3} />
@@ -54,24 +55,24 @@ function Nav() {
 
         <Link
           to="/"
-          className="aspect-[16/3.6] w-full max-w-[170px] md:max-w-[220px] lg:max-w-[300px] xl:max-w-[340px]"
+          className="aspect-[16/3.6] w-full max-w-[170px] md:max-w-[220px] xl:max-w-[260px] 2xl:max-w-[320px]"
         >
           <Logo />
         </Link>
 
-        <nav className="flex items-center gap-1 font-medium text-xl lg:gap-2 xl:text-2xl">
+        <nav className="flex items-center gap-1 font-medium text-lg xl:text-xl 2xl:text-2xl">
           {links.map(({ to, label }) => (
             <NavLink
               key={to}
               to={to}
-              className="hidden rounded-lg px-3 py-1.5 decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline md:block xl:px-5"
+              className="hidden rounded-lg px-3 py-1.5 decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline lg:block xl:px-4 whitespace-nowrap"
             >
               {label}
             </NavLink>
           ))}
           <button
             type="button"
-            aria-label="Search"
+            aria-label="Cari"
             className={iconButton}
             onClick={() => setPanel("search")}
           >
@@ -79,19 +80,19 @@ function Nav() {
           </button>
           <Link
             to={accountLink}
-            aria-label={session?.user ? "Your account" : "Sign in"}
+            aria-label={session?.user ? "Akun Anda" : "Masuk"}
             className={`${iconButton} max-sm:hidden`}
           >
             <Icon name="user" className="size-6" strokeWidth={2.5} />
           </Link>
           <Link
             to="/cart"
-            aria-label={`Cart, ${count} items`}
+            aria-label={`Keranjang, ${count} barang`}
             className={iconButton}
           >
             <Icon name="bag" className="size-6" strokeWidth={2.5} />
             {count > 0 && (
-              <span className="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-white text-xs">
+              <span className="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-main-dark text-xs">
                 {count}
               </span>
             )}
@@ -100,7 +101,7 @@ function Nav() {
       </div>
 
       {panel === "search" && (
-        <Modal title="Search" onClose={() => setPanel(null)}>
+        <Modal title="Cari" onClose={() => setPanel(null)}>
           <SearchForm onDone={() => setPanel(null)} />
         </Modal>
       )}
@@ -108,11 +109,11 @@ function Nav() {
         <Modal title="Menu" onClose={() => setPanel(null)}>
           <ul className="space-y-1 text-xl">
             {[
-              { to: "/", label: "Home" },
+              { to: "/", label: "Beranda" },
               ...links,
               {
                 to: accountLink,
-                label: session?.user ? "Your account" : "Sign in",
+                label: session?.user ? "Akun Anda" : "Masuk",
               },
             ].map(({ to, label }) => (
               <li key={to}>
@@ -145,13 +146,13 @@ function SearchForm({ onDone }: { onDone: () => void }) {
       <input
         type="search"
         name="search"
-        aria-label="Search bags"
-        placeholder="Tote, sling, blue..."
+        aria-label="Cari barang"
+        placeholder="Tas, topi, biru..."
         className="w-full rounded-lg border-2 border-secondary px-3.5 py-2.5"
       />
       <button
         type="submit"
-        aria-label="Search"
+        aria-label="Cari"
         className="rounded-lg bg-main-strong px-4 text-white hover:bg-main-dark"
       >
         <Icon name="search" strokeWidth={3} />
@@ -160,7 +161,7 @@ function SearchForm({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** Pink page top with the title, running into the wave */
+/** Page top with the title, running into the wave */
 export function PageHeader({
   title,
   children,
@@ -171,11 +172,13 @@ export function PageHeader({
   return (
     <div className="relative mb-6 md:mb-10">
       <div className="bg-main px-4 pt-20 pb-2 text-center md:pt-28 lg:pt-34">
-        <h1 className="font-semibold text-4xl text-white drop-shadow-main md:text-6xl">
+        <h1 className="font-semibold text-4xl text-white md:text-6xl">
           {title}
         </h1>
         {children && (
-          <div className="mx-auto mt-3 max-w-xl text-lg">{children}</div>
+          <div className="mx-auto mt-3 max-w-xl text-balance text-blush text-lg">
+            {children}
+          </div>
         )}
       </div>
       <WaveUpper className="-mt-px" />
@@ -198,13 +201,13 @@ function Footer() {
   if (!data) return null
   const { store, categories, pages } = data
   const heading = "mb-3 text-lg font-semibold text-white"
-  const link = "underline-offset-4 hover:underline"
+  const link = "underline-offset-4 hover:text-white hover:underline"
 
   return (
     <footer className="mt-16">
       <WaveLower className="-mb-px" />
-      <div className="bg-main pt-4 pb-10">
-        <Container className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div className="bg-main pt-4 pb-10 text-secondary">
+        <Container className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div className="max-w-xs">
             <div className="aspect-[16/3.6] w-48">
               <Logo />
@@ -213,21 +216,28 @@ function Footer() {
           </div>
           <nav aria-labelledby="footer-shop">
             <h2 id="footer-shop" className={heading}>
-              Shop
+              Belanja
             </h2>
             <ul className="space-y-2">
-              {categories.map(({ slug, name }) => (
-                <li key={slug}>
-                  <Link className={link} to={`/collection?category=${slug}`}>
-                    {name}
-                  </Link>
-                </li>
-              ))}
+              {categories
+                .filter(({ productCount }) => productCount > 0)
+                .map(({ slug, name }) => (
+                  <li key={slug}>
+                    <Link className={link} to={`/collection?category=${slug}`}>
+                      {name}
+                    </Link>
+                  </li>
+                ))}
+              <li>
+                <Link className={link} to="/custom">
+                  Pesan Custom
+                </Link>
+              </li>
             </ul>
           </nav>
           <nav aria-labelledby="footer-info">
             <h2 id="footer-info" className={heading}>
-              Good to know
+              Informasi
             </h2>
             <ul className="space-y-2">
               {pages.map(({ slug, title }) => (
@@ -240,7 +250,7 @@ function Footer() {
             </ul>
           </nav>
           <div>
-            <h2 className={heading}>Say hello</h2>
+            <h2 className={heading}>Hubungi kami</h2>
             <ContactLinks className={link} />
           </div>
         </Container>
@@ -288,7 +298,7 @@ export function ContactLinks({
       {withForm && (
         <li>
           <Link className={className} to="/contact">
-            Send a message
+            Kirim pesan
           </Link>
         </li>
       )}

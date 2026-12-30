@@ -31,14 +31,14 @@ export function PagesPage() {
   const pages = usePages()
   return (
     <>
-      <AdminHeader title="Pages">
-        <ButtonLink to="/admin/pages/new">Add a page</ButtonLink>
+      <AdminHeader title="Halaman">
+        <ButtonLink to="/admin/pages/new">Tambah halaman</ButtonLink>
       </AdminHeader>
       <QueryView query={pages}>
         {(items) => (
           <Table
-            head={["Title", "Web address", "Changed", "Status"]}
-            empty={items.length === 0 && "No pages yet."}
+            head={["Judul", "Alamat web", "Diubah", "Status"]}
+            empty={items.length === 0 && "Belum ada halaman."}
           >
             {items.map((page) => (
               <tr key={page.id} className="hover:bg-blush/60">
@@ -56,7 +56,7 @@ export function PagesPage() {
                 </td>
                 <td>
                   <Badge tone={page.published ? "green" : "neutral"}>
-                    {page.published ? "Published" : "Draft"}
+                    {page.published ? "Terbit" : "Draf"}
                   </Badge>
                 </td>
               </tr>
@@ -77,7 +77,9 @@ export function PageEditor() {
       {(items) => {
         const page = items.find((item) => item.id === id)
         if (!page) {
-          return <ErrorMessage error={new ApiError("No such page", 404)} />
+          return (
+            <ErrorMessage error={new ApiError("Halaman ini tidak ada", 404)} />
+          )
         }
         return <Editor key={page.id} page={page} />
       }}
@@ -120,7 +122,7 @@ function Editor({ page }: { page: Page | null }) {
       )
     },
     onSuccess: () => {
-      showToast("The page was saved")
+      showToast("Halaman sudah disimpan")
       return finish()
     },
   })
@@ -134,11 +136,11 @@ function Editor({ page }: { page: Page | null }) {
       }}
     >
       <AdminHeader
-        title={page?.title ?? "New page"}
-        back={{ to: "/admin/pages", label: "Pages" }}
+        title={page?.title ?? "Halaman baru"}
+        back={{ to: "/admin/pages", label: "Halaman" }}
       >
         <Button type="submit" busy={save.isPending}>
-          Save page
+          Simpan halaman
         </Button>
       </AdminHeader>
       <FieldErrorProvider error={save.error}>
@@ -146,7 +148,7 @@ function Editor({ page }: { page: Page | null }) {
         <div className="grid gap-6 xl:grid-cols-2">
           <Card className="space-y-5">
             <Input
-              label="Title"
+              label="Judul"
               name="title"
               value={draft.title}
               onChange={({ target }) =>
@@ -157,7 +159,7 @@ function Editor({ page }: { page: Page | null }) {
               }
             />
             <Input
-              label="Web address"
+              label="Alamat web"
               name="slug"
               value={draft.slug}
               hint={`/pages/${draft.slug}`}
@@ -167,22 +169,22 @@ function Editor({ page }: { page: Page | null }) {
               }}
             />
             <Input
-              label="Summary"
+              label="Ringkasan"
               name="summary"
               value={draft.summary}
-              hint="Shown below the title and in search results"
+              hint="Tampil di bawah judul dan di hasil pencarian"
               onChange={({ target }) => set({ summary: target.value })}
             />
             <Textarea
-              label="Text"
+              label="Teks"
               name="body"
               rows={16}
               value={draft.body}
-              hint="Markdown: ## heading, **bold**, [link](https://...), - list"
+              hint="Markdown: ## judul, **tebal**, [tautan](https://...), - daftar"
               onChange={({ target }) => set({ body: target.value })}
             />
             <Input
-              label="Position in the footer"
+              label="Urutan di kaki halaman"
               name="position"
               type="number"
               min={0}
@@ -190,7 +192,7 @@ function Editor({ page }: { page: Page | null }) {
               onChange={({ target }) => set({ position: target.value })}
             />
             <Checkbox
-              label="Published"
+              label="Terbitkan"
               checked={draft.published}
               onChange={({ target }) => set({ published: target.checked })}
             />
@@ -208,9 +210,9 @@ function Editor({ page }: { page: Page | null }) {
               />
             )}
           </Card>
-          <Card title="Preview" className="h-fit xl:sticky xl:top-8">
+          <Card title="Pratinjau" className="h-fit xl:sticky xl:top-8">
             <article className="prose-store">
-              <Markdown>{draft.body || "*Nothing written yet*"}</Markdown>
+              <Markdown>{draft.body || "*Belum ada tulisan*"}</Markdown>
             </article>
           </Card>
         </div>

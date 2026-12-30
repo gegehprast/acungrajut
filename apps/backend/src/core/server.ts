@@ -1,8 +1,12 @@
 import { createServer, SecuritySchemes } from "@bunkit/server"
+import { z } from "zod"
 import { config, isDevelopment } from "@/config"
 import { SESSION_COOKIE } from "@/config/constants"
 import { logger } from "@/core/logger"
 import { loggingMiddleware } from "@/middlewares/logging.middleware"
+
+// Default validation messages in Indonesian
+z.config(z.locales.id())
 
 const allowedOrigins = new Set(
   [config.APP_URL, ...config.CORS_ORIGIN.split(",")]

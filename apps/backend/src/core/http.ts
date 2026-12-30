@@ -84,7 +84,7 @@ export const Slug = z
   .max(120)
   .regex(
     /^[a-z0-9]+(-[a-z0-9]+)*$/,
-    "Use lowercase letters, numbers and dashes only",
+    "Hanya huruf kecil, angka, dan tanda hubung",
   )
 
 /** Escape %, _ and \ so user input is matched literally by LIKE */

@@ -62,7 +62,7 @@ async function decode(data: ArrayBuffer | Uint8Array): Promise<sharp.Sharp> {
     () => undefined,
   )
   if (!format || !ALLOWED_FORMATS.has(format)) {
-    throw new ValidationError("Please upload a JPG, PNG or WebP image")
+    throw new ValidationError("Silakan unggah gambar JPG, PNG, atau WebP")
   }
   return image.autoOrient()
 }
@@ -154,7 +154,7 @@ export const updateMedia = (
       .set({ ...input, updatedAt: new Date() })
       .where(eq(media.id, id))
       .returning()
-    if (!row) throw new NotFoundError("Image not found")
+    if (!row) throw new NotFoundError("Gambar tidak ditemukan")
     await invalidateCache()
     return row
   })
@@ -162,7 +162,7 @@ export const updateMedia = (
 export const deleteMedia = (id: string) =>
   attempt("deleteMedia", async () => {
     const [row] = await db.delete(media).where(eq(media.id, id)).returning()
-    if (!row) throw new NotFoundError("Image not found")
+    if (!row) throw new NotFoundError("Gambar tidak ditemukan")
     await rm(path.join(UPLOADS_DIR, row.id), { recursive: true, force: true })
     await invalidateCache()
   })

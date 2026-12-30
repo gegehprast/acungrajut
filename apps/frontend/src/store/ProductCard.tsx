@@ -20,9 +20,9 @@ export function ProductCard({
           className="size-full"
           eager={eager}
         />
-        {!product.inStock && (
+        {!product.inStock && !product.madeToOrder && (
           <span className="absolute top-2 left-2 rounded-full bg-ink px-3 py-1 font-medium text-sm text-white">
-            Sold out
+            Habis
           </span>
         )}
       </div>
@@ -30,7 +30,7 @@ export function ProductCard({
         {product.name}
       </h3>
       <p className="mt-1 text-ink-soft md:text-lg">
-        {maxPrice > price && "From "}
+        {maxPrice > price && "Mulai "}
         {formatPrice(price)}{" "}
         {compareAtPrice !== null && compareAtPrice > price && (
           <s className="ml-1 inline-block text-base opacity-70">

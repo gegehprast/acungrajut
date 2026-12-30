@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import Markdown from "react-markdown"
 import { Link, useParams } from "react-router"
-import { Button, Photo, QueryView } from "@/components/ui"
+import { Icon } from "@/components/icons"
+import { Button, ButtonLink, Photo, QueryView } from "@/components/ui"
 import { api, type Schemas, unwrap } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
 import { useCartChange, useTitle } from "@/lib/hooks"
@@ -49,12 +50,13 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
     images[0] ??
     null
   const stock = variant?.stock ?? 0
+  const limit = product.madeToOrder ? 20 : Math.min(stock, 20)
 
   const facts = [
-    { label: "Material", value: product.material },
-    { label: "Size", value: product.dimensions },
+    { label: "Bahan", value: product.material },
+    { label: "Ukuran", value: product.dimensions },
     {
-      label: "Weight",
+      label: "Berat",
       value: product.weightGrams > 0 && `${product.weightGrams} g`,
     },
   ].filter(({ value }) => value)
@@ -64,7 +66,7 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
     change.mutate(
       { type: "add", variantId: variant.id, quantity },
       {
-        onSuccess: () => showToast(`${product.name} is in your cart`),
+        onSuccess: () => showToast(`${product.name} masuk ke keranjang`),
         onError: showError,
       },
     )
@@ -89,7 +91,7 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
                 <button
                   key={item.id}
                   type="button"
-                  aria-label={`Show ${item.alt || "photo"}`}
+                  aria-label={`Tampilkan ${item.alt || "foto"}`}
                   aria-pressed={item.id === image?.id}
                   onClick={() => setImageId(item.id)}
                   className="overflow-hidden rounded-lg border-4 border-secondary aria-pressed:border-main-strong"
@@ -127,7 +129,7 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
 
           {variants.length > 1 && (
             <fieldset className="mt-6">
-              <legend className="mb-2 font-medium">Choose an option</legend>
+              <legend className="mb-2 font-medium">Pilih varian</legend>
               <div className="flex flex-wrap gap-2">
                 {variants.map((item) => (
                   <label
@@ -145,7 +147,13 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
                         setQuantity(1)
                       }}
                     />
-                    <span className={item.stock === 0 ? "line-through" : ""}>
+                    <span
+                      className={
+                        item.stock === 0 && !product.madeToOrder
+                          ? "line-through"
+                          : ""
+                      }
+                    >
                       {item.name}
                     </span>
                   </label>
@@ -155,23 +163,39 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
           )}
 
           <div className="mt-7 flex flex-wrap items-center gap-4">
-            {stock > 0 && (
-              <Quantity value={quantity} max={stock} onChange={setQuantity} />
+            {limit > 0 && (
+              <Quantity value={quantity} max={limit} onChange={setQuantity} />
             )}
             <Button
               size="lg"
-              disabled={stock === 0}
+              disabled={limit === 0}
               busy={change.isPending}
               onClick={addToCart}
             >
-              {stock === 0 ? "Sold out" : "Add to cart"}
+              {limit === 0 ? "Habis" : "Pesan apa adanya"}
             </Button>
           </div>
-          {stock > 0 && stock <= 5 && (
-            <p className="mt-3 font-medium text-main-strong">
-              Only {stock} left
-            </p>
-          )}
+          <p className="mt-3 text-ink-soft">
+            {quantity <= stock
+              ? "Siap kirim"
+              : product.madeToOrder
+                ? stock > 0
+                  ? `${stock} siap kirim, sisanya kami buatkan untuk Anda`
+                  : "Dibuat khusus setelah Anda memesan"
+                : "Sudah tidak tersedia, tetapi Anda bisa minta dibuatkan yang serupa"}
+          </p>
+
+          <div className="mt-6 max-w-md rounded-lg border-2 border-secondary px-5 py-4">
+            <p>Ingin warna, ukuran, atau detail yang berbeda?</p>
+            <ButtonLink
+              to={`/custom?product=${product.slug}`}
+              variant="secondary"
+              className="mt-3"
+            >
+              <Icon name="pencil" />
+              Minta penyesuaian
+            </ButtonLink>
+          </div>
 
           <div className="prose-store mt-8 max-w-prose">
             <Markdown>{product.description}</Markdown>
@@ -192,7 +216,7 @@ function Product({ product }: { product: Schemas["ProductDetail"] }) {
 
       {product.related.length > 0 && (
         <section className="mt-24">
-          <h2 className="mb-8 font-semibold text-3xl">You may also like</h2>
+          <h2 className="mb-8 font-semibold text-3xl">Mungkin Anda suka</h2>
           <ProductGrid products={product.related} columns={4} />
         </section>
       )}

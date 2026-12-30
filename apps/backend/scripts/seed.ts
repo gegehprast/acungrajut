@@ -135,15 +135,15 @@ async function seedDemo() {
     )
     await tx.insert(shippingMethods).values([
       {
-        name: "Regular",
-        description: "2 to 4 working days",
+        name: "Reguler",
+        description: "2 sampai 4 hari kerja",
         basePrice: 15_000,
         pricePerKg: 10_000,
         position: 0,
       },
       {
-        name: "Express",
-        description: "Next working day in most cities",
+        name: "Ekspres",
+        description: "Hari kerja berikutnya di sebagian besar kota",
         basePrice: 32_000,
         pricePerKg: 24_000,
         position: 1,
@@ -157,26 +157,28 @@ async function seedDemo() {
       maxDiscount: 50_000,
     })
     await tx.insert(bankAccounts).values({
-      bank: "Example Bank",
+      bank: "Bank Contoh",
       number: "000-000-0000",
-      holder: "CHANGE ME IN SETTINGS",
+      holder: "GANTI DI PENGATURAN",
       position: 0,
     })
     await tx.update(storeSettings).set({
-      heroTitle: "Bags made by hand, one stitch at a time",
+      heroTitle: "Apa pun yang Anda mau, kami rajut dengan tangan",
       heroText:
-        "Totes, slings and pouches crocheted in small batches. No two are quite the same.",
+        "Tas, topi, dompet, gantungan kunci, atau ide Anda sendiri. Setiap barang dibuat satu per satu sesuai permintaan.",
       metaDescription:
-        "Acung Rajut makes crocheted bags by hand: totes, slings and pouches in small batches.",
+        "Rajutan tangan sesuai permintaan: tas, topi, dompet, gantungan kunci, dan ide Anda sendiri.",
       demoSeededAt: new Date(),
     })
   })
-  await redis.connect()
-  await invalidateCache()
   logger.info("✅ Demo catalog loaded")
 }
 
 await createAdmin()
 if (config.SEED_DEMO) await seedDemo()
+
+// A new version may expect other data than what is cached
+await redis.connect()
+await invalidateCache()
 redis.close()
 await closeDatabase()

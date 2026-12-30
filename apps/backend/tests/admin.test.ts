@@ -161,6 +161,7 @@ describe("catalog", () => {
     material: "",
     dimensions: "",
     weightGrams: 100,
+    madeToOrder: false,
     imageIds: [] as string[],
     variants: [
       {

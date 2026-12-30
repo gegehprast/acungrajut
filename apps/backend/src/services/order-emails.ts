@@ -15,7 +15,7 @@ type OrderEmail =
   | "cancelled"
 
 function formatDeadline(date: Date): string {
-  return `${new Intl.DateTimeFormat("en-GB", {
+  return `${new Intl.DateTimeFormat("id-ID", {
     dateStyle: "full",
     timeStyle: "short",
     timeZone: "Asia/Jakarta",
@@ -31,13 +31,13 @@ async function paymentInstructions(order: Order): Promise<string> {
     .map(({ bank, number, holder }) => `  ${bank} ${number} (${holder})`)
     .join("\n")
   const deadline = order.expiresAt
-    ? ` before ${formatDeadline(order.expiresAt)}`
+    ? ` sebelum ${formatDeadline(order.expiresAt)}`
     : ""
-  return `Please transfer ${formatRupiah(order.total)}${deadline} to:
+  return `Silakan transfer ${formatRupiah(order.total)}${deadline} ke:
 
 ${list}
 
-Then upload your payment proof on the order page.`
+Setelah itu, unggah bukti pembayaran di halaman pesanan.`
 }
 
 /** Queue a status email. Never throws: the order itself is already saved. */
@@ -55,32 +55,30 @@ export async function sendOrderEmail(
       () => Promise<{ subject: string; body: string }>
     > = {
       placed: async () => ({
-        subject: `Order ${order.number} received`,
-        body: `Thank you for your order!\n\n${
+        subject: `Pesanan ${order.number} kami terima`,
+        body: `Terima kasih atas pesanan Anda!\n\n${
           order.status === "pending_payment"
             ? await paymentInstructions(order)
-            : "Nothing to pay, we are getting it ready for you."
+            : "Tidak ada yang perlu dibayar. Pesanan Anda sedang kami siapkan."
         }`,
       }),
       paid: async () => ({
-        subject: `Payment received for order ${order.number}`,
-        body: "We have received your payment and are getting your order ready.",
+        subject: `Pembayaran untuk pesanan ${order.number} diterima`,
+        body: "Pembayaran Anda sudah kami terima dan pesanan Anda mulai kami kerjakan.",
       }),
       shipped: async () => ({
-        subject: `Order ${order.number} is on its way`,
-        body: `Your order was handed to ${order.shippingMethod}.${
-          order.trackingNumber
-            ? `\n\nTracking number: ${order.trackingNumber}`
-            : ""
+        subject: `Pesanan ${order.number} sedang dikirim`,
+        body: `Pesanan Anda sudah dikirim lewat ${order.shippingMethod}.${
+          order.trackingNumber ? `\n\nNomor resi: ${order.trackingNumber}` : ""
         }`,
       }),
       payment_rejected: async () => ({
-        subject: `Please check your payment for order ${order.number}`,
-        body: `We could not match your payment proof.${why}\n\n${await paymentInstructions(order)}`,
+        subject: `Mohon periksa pembayaran pesanan ${order.number}`,
+        body: `Kami belum bisa mencocokkan bukti pembayaran Anda.${why}\n\n${await paymentInstructions(order)}`,
       }),
       cancelled: async () => ({
-        subject: `Order ${order.number} was cancelled`,
-        body: `Your order was cancelled.${why}`,
+        subject: `Pesanan ${order.number} dibatalkan`,
+        body: `Pesanan Anda dibatalkan.${why}`,
       }),
     }
 
@@ -89,7 +87,7 @@ export async function sendOrderEmail(
     await enqueueEmail({
       to: order.email,
       subject,
-      text: `Hi ${order.recipient},\n\n${body}\n\nView your order: ${link}\n\n${settings.storeName}`,
+      text: `Halo ${order.recipient},\n\n${body}\n\nLihat pesanan Anda: ${link}\n\n${settings.storeName}`,
     })
 
     if (kind === "placed" && settings.email) {
@@ -103,8 +101,8 @@ export async function sendOrderEmail(
       })
       await enqueueEmail({
         to: settings.email,
-        subject: `New order ${order.number}: ${formatRupiah(order.total)}`,
-        text: `${order.recipient} ordered:\n\n${lines.join("\n")}\n\n${config.APP_URL}/admin/orders/${order.number}`,
+        subject: `Pesanan baru ${order.number}: ${formatRupiah(order.total)}`,
+        text: `${order.recipient} memesan:\n\n${lines.join("\n")}\n\n${config.APP_URL}/admin/orders/${order.number}`,
       })
     }
   } catch (error) {

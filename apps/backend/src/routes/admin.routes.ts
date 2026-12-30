@@ -94,6 +94,7 @@ createRoute("GET", "/api/admin/dashboard")
       toShip: z.number(),
       awaitingPayment: z.number(),
       unreadMessages: z.number(),
+      newRequests: z.number(),
       lowStock: z.array(
         z.object({
           productId: z.string(),
@@ -127,6 +128,7 @@ const ProductBody = z.object({
   material: optionalText(200),
   dimensions: optionalText(200),
   weightGrams: z.number().int().min(0).max(1_000_000),
+  madeToOrder: z.boolean(),
   imageIds: z.array(z.uuid()).max(20),
   variants: z
     .array(
@@ -134,7 +136,7 @@ const ProductBody = z.object({
         id: z.uuid().optional(),
         name: optionalText(100),
         sku: optionalText(60),
-        price: Rupiah.min(1, "Enter a price"),
+        price: Rupiah.min(1, "Isi harganya"),
         compareAtPrice: Rupiah.nullable(),
         stock: z.number().int().min(0).max(1_000_000),
         previousStock: z.number().int().min(0).optional().meta({
@@ -144,7 +146,7 @@ const ProductBody = z.object({
         mediaId: z.uuid().nullable(),
       }),
     )
-    .min(1, "Add at least one variant")
+    .min(1, "Tambahkan minimal satu varian")
     .max(100),
 })
 
@@ -180,6 +182,7 @@ createRoute("GET", "/api/admin/products/:id")
       material: z.string(),
       dimensions: z.string(),
       weightGrams: z.number(),
+      madeToOrder: z.boolean(),
       images: z.array(ImageSchema),
       variants: z.array(
         z.object({
@@ -321,7 +324,10 @@ const VoucherBody = z
       .string()
       .trim()
       .toUpperCase()
-      .regex(/^[A-Z0-9_-]{3,40}$/, "Use 3 to 40 letters, numbers or dashes"),
+      .regex(
+        /^[A-Z0-9_-]{3,40}$/,
+        "Gunakan 3 sampai 40 huruf, angka, atau tanda hubung",
+      ),
     type: z.enum(voucherType.enumValues),
     value: Rupiah,
     minSubtotal: Rupiah,
@@ -333,11 +339,11 @@ const VoucherBody = z
   })
   .refine(({ type, value }) => type !== "percent" || value <= 100, {
     path: ["value"],
-    message: "A percentage can't be more than 100",
+    message: "Persentase tidak boleh lebih dari 100",
   })
   .refine(({ type, value }) => type === "free_shipping" || value > 0, {
     path: ["value"],
-    message: "Enter a value above 0",
+    message: "Isi nilai di atas 0",
   })
 
 createRoute("GET", "/api/admin/vouchers")
@@ -490,7 +496,7 @@ createRoute("POST", "/api/admin/media")
   .response(MediaSchema)
   .handler(async ({ req, res }) => {
     const file = (await req.formData()).get("file")
-    if (!(file instanceof File)) return res.badRequest("Choose an image")
+    if (!(file instanceof File)) return res.badRequest("Pilih gambar")
     return send(res, (await uploadMedia(file)).map(toMedia))
   })
 
@@ -685,7 +691,7 @@ const SettingsSchema = z.object({
   instagram: z
     .string()
     .trim()
-    .regex(/^@?[\w.]{0,30}$/, "Enter just the account name")
+    .regex(/^@?[\w.]{0,30}$/, "Isi nama akunnya saja")
     .overwrite((name) => name.replace(/^@/, "")),
   address: optionalText(500),
   lowStockThreshold: z.number().int().min(0).max(1000),

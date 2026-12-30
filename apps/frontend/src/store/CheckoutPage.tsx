@@ -4,9 +4,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { useState } from "react"
-import { Link, useNavigate } from "react-router"
+import { useNavigate } from "react-router"
 import {
-  Alert,
   Button,
   ButtonLink,
   Form,
@@ -14,22 +13,23 @@ import {
   Loading,
   Photo,
   QueryView,
-  Select,
   Textarea,
 } from "@/components/ui"
 import { api, unwrap } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
-import { useSession, useTitle } from "@/lib/hooks"
-import { useAddresses } from "./AccountPage"
+import { useTitle } from "@/lib/hooks"
+import {
+  DeliveryFields,
+  deliveryValues,
+  ShippingOptions,
+  useDeliveryReady,
+} from "./Delivery"
 import { Container, PageHeader } from "./Layout"
 import { OrderTotals } from "./OrderTotals"
 
 export function CheckoutPage() {
   useTitle("Checkout")
-  const session = useSession()
-  const user = session.data?.user
-  const addresses = useAddresses(Boolean(user))
-  const ready = session.data && (!user || addresses.data)
+  const ready = useDeliveryReady()
 
   return (
     <>
@@ -44,15 +44,10 @@ export function CheckoutPage() {
 function Checkout() {
   const navigate = useNavigate()
   const client = useQueryClient()
-  const user = useSession().data?.user
-  const addresses = useAddresses(Boolean(user)).data ?? []
-
-  const [addressId, setAddressId] = useState(addresses[0]?.id ?? "")
   const [shippingMethodId, setShippingMethodId] = useState<string>()
   const [voucherInput, setVoucherInput] = useState("")
   const [voucherCode, setVoucherCode] = useState("")
 
-  const address = addresses.find(({ id }) => id === addressId)
   const body = {
     ...(shippingMethodId && { shippingMethodId }),
     ...(voucherCode && { voucherCode }),
@@ -71,9 +66,9 @@ function Checkout() {
         if (data.cart.items.length === 0) {
           return (
             <div className="py-10 text-center">
-              <p className="text-xl">Your cart is empty.</p>
+              <p className="text-xl">Keranjang Anda kosong.</p>
               <ButtonLink to="/collection" size="lg" className="mt-6">
-                See the collection
+                Lihat koleksi
               </ButtonLink>
             </div>
           )
@@ -84,14 +79,7 @@ function Checkout() {
             const order = await unwrap(
               api.POST("/api/checkout", {
                 body: {
-                  email: values.email ?? "",
-                  recipient: values.recipient ?? "",
-                  phone: values.phone ?? "",
-                  addressLine: values.addressLine ?? "",
-                  city: values.city ?? "",
-                  province: values.province ?? "",
-                  postalCode: values.postalCode ?? "",
-                  note: values.note ?? "",
+                  ...deliveryValues(values),
                   shippingMethodId: data.shippingMethodId ?? "",
                   expectedTotal: data.total,
                   ...(voucherCode && !data.voucherError && { voucherCode }),
@@ -115,142 +103,22 @@ function Checkout() {
             {(busy) => (
               <div className="grid gap-10 lg:grid-cols-[1fr_400px] lg:gap-16">
                 <div className="space-y-10">
-                  <section>
-                    <h2 className="mb-4 font-semibold text-2xl">Contact</h2>
-                    {!user && (
-                      <p className="mb-4 text-ink-soft">
-                        Have an account?{" "}
-                        <Link
-                          to="/login?next=/checkout"
-                          className="font-medium text-main-strong underline underline-offset-4"
-                        >
-                          Sign in
-                        </Link>{" "}
-                        to use your saved addresses.
-                      </p>
-                    )}
-                    <Input
-                      label="Email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      defaultValue={user?.email}
-                      hint="We send your order updates here"
-                    />
-                  </section>
-
-                  <section>
-                    <h2 className="mb-4 font-semibold text-2xl">
-                      Delivery address
-                    </h2>
-                    {addresses.length > 0 && (
-                      <Select
-                        label="Saved address"
-                        value={addressId}
-                        onChange={(event) => setAddressId(event.target.value)}
-                        className="mb-5"
-                      >
-                        {addresses.map(({ id, label, line }) => (
-                          <option key={id} value={id}>
-                            {label}: {line}
-                          </option>
-                        ))}
-                        <option value="">Another address</option>
-                      </Select>
-                    )}
-                    {/* The key refills the fields for another address */}
-                    <div key={addressId} className="grid gap-5 sm:grid-cols-2">
-                      <Input
-                        label="Full name"
-                        name="recipient"
-                        autoComplete="name"
-                        defaultValue={address?.recipient ?? user?.name}
-                      />
-                      <Input
-                        label="Phone"
-                        name="phone"
-                        type="tel"
-                        autoComplete="tel"
-                        defaultValue={address?.phone ?? user?.phone}
-                      />
-                      <Textarea
-                        label="Street address"
-                        name="addressLine"
-                        rows={2}
-                        autoComplete="street-address"
-                        placeholder="Street, number, RT/RW, district"
-                        defaultValue={address?.line}
-                        className="sm:col-span-2"
-                      />
-                      <Input
-                        label="City"
-                        name="city"
-                        autoComplete="address-level2"
-                        defaultValue={address?.city}
-                      />
-                      <Input
-                        label="Province"
-                        name="province"
-                        autoComplete="address-level1"
-                        defaultValue={address?.province}
-                      />
-                      <Input
-                        label="Postal code"
-                        name="postalCode"
-                        inputMode="numeric"
-                        autoComplete="postal-code"
-                        defaultValue={address?.postalCode}
-                      />
-                    </div>
-                  </section>
-
-                  <fieldset>
-                    <legend className="mb-4 font-semibold text-2xl">
-                      Shipping
-                    </legend>
-                    {data.shippingOptions.length === 0 && (
-                      <Alert>
-                        No shipping is available right now. Please contact us.
-                      </Alert>
-                    )}
-                    <div className="space-y-3">
-                      {data.shippingOptions.map((option) => (
-                        <label
-                          key={option.id}
-                          className="flex cursor-pointer items-center gap-4 rounded-lg border-2 border-secondary px-4 py-3 has-checked:border-main-strong has-checked:bg-blush"
-                        >
-                          <input
-                            type="radio"
-                            name="shipping"
-                            className="size-5 accent-main-strong"
-                            checked={option.id === data.shippingMethodId}
-                            onChange={() => setShippingMethodId(option.id)}
-                          />
-                          <span className="flex-1">
-                            <span className="block font-medium">
-                              {option.name}
-                            </span>
-                            <span className="text-ink-soft">
-                              {option.description}
-                            </span>
-                          </span>
-                          <span className="font-medium">
-                            {formatPrice(option.cost)}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
+                  <DeliveryFields next="/checkout" />
+                  <ShippingOptions
+                    options={data.shippingOptions}
+                    selected={data.shippingMethodId}
+                    onSelect={setShippingMethodId}
+                  />
 
                   <Textarea
-                    label="Note for us (optional)"
+                    label="Catatan untuk kami (opsional)"
                     name="note"
                     rows={2}
                   />
                 </div>
 
                 <aside className="h-fit rounded-xl bg-blush p-6 lg:sticky lg:top-6">
-                  <h2 className="mb-4 font-semibold text-2xl">Your order</h2>
+                  <h2 className="mb-4 font-semibold text-2xl">Pesanan Anda</h2>
                   <ul className="space-y-4">
                     {data.cart.items.map((item) => (
                       <li key={item.variantId} className="flex gap-3">
@@ -274,7 +142,7 @@ function Checkout() {
 
                   <div className="mt-6 flex items-end gap-2">
                     <Input
-                      label="Voucher code"
+                      label="Kode voucher"
                       value={voucherInput}
                       onChange={(event) => setVoucherInput(event.target.value)}
                       onKeyDown={(event) => {
@@ -288,7 +156,7 @@ function Checkout() {
                       variant="secondary"
                       onClick={() => setVoucherCode(voucherInput.trim())}
                     >
-                      Apply
+                      Pakai
                     </Button>
                   </div>
                   {data.voucherError && (
@@ -305,10 +173,10 @@ function Checkout() {
                     busy={busy || quote.isPlaceholderData}
                     disabled={!data.shippingMethodId}
                   >
-                    Place order
+                    Buat pesanan
                   </Button>
                   <p className="mt-3 text-center text-ink-soft text-sm">
-                    You pay by bank transfer after placing the order.
+                    Pembayaran lewat transfer bank setelah pesanan dibuat.
                   </p>
                 </aside>
               </div>

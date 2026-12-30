@@ -44,7 +44,7 @@ export function LoginPage() {
   if (data?.user) return <Navigate to={next || "/account"} replace />
 
   return (
-    <AuthPage title="Sign in">
+    <AuthPage title="Masuk">
       <Form
         className="space-y-5"
         onSubmit={async ({ email = "", password = "" }) =>
@@ -64,13 +64,13 @@ export function LoginPage() {
               autoComplete="email"
             />
             <Input
-              label="Password"
+              label="Kata sandi"
               name="password"
               type="password"
               autoComplete="current-password"
             />
             <Button type="submit" size="lg" className="w-full" busy={busy}>
-              Sign in
+              Masuk
             </Button>
           </>
         )}
@@ -80,10 +80,10 @@ export function LoginPage() {
           className={textLink}
           to={`/register${next && `?next=${encodeURIComponent(next)}`}`}
         >
-          Create an account
+          Buat akun
         </Link>
         <Link className={textLink} to="/forgot-password">
-          Forgot your password?
+          Lupa kata sandi?
         </Link>
       </div>
     </AuthPage>
@@ -93,7 +93,7 @@ export function LoginPage() {
 export function RegisterPage() {
   const onSignedIn = useSignedIn()
   return (
-    <AuthPage title="Create an account">
+    <AuthPage title="Buat akun">
       <Form
         className="space-y-5"
         onSubmit={async ({ name = "", email = "", password = "" }) =>
@@ -108,7 +108,7 @@ export function RegisterPage() {
       >
         {(busy) => (
           <>
-            <Input label="Name" name="name" autoComplete="name" />
+            <Input label="Nama" name="name" autoComplete="name" />
             <Input
               label="Email"
               name="email"
@@ -116,22 +116,22 @@ export function RegisterPage() {
               autoComplete="email"
             />
             <Input
-              label="Password"
+              label="Kata sandi"
               name="password"
               type="password"
               autoComplete="new-password"
-              hint="At least 8 characters"
+              hint="Minimal 8 karakter"
             />
             <Button type="submit" size="lg" className="w-full" busy={busy}>
-              Create account
+              Buat akun
             </Button>
           </>
         )}
       </Form>
       <p className="mt-6">
-        Already have one?{" "}
+        Sudah punya akun?{" "}
         <Link className={textLink} to="/login">
-          Sign in
+          Masuk
         </Link>
       </p>
     </AuthPage>
@@ -141,11 +141,11 @@ export function RegisterPage() {
 export function ForgotPasswordPage() {
   const [sent, setSent] = useState(false)
   return (
-    <AuthPage title="Forgot password">
+    <AuthPage title="Lupa kata sandi">
       {sent ? (
         <Alert tone="info">
-          If there is an account with this address, an email with a link is on
-          its way.
+          Kalau ada akun dengan alamat ini, email berisi tautan sedang kami
+          kirim.
         </Alert>
       ) : (
         <Form
@@ -159,7 +159,7 @@ export function ForgotPasswordPage() {
         >
           {(busy) => (
             <>
-              <p>We will email you a link to choose a new password.</p>
+              <p>Kami akan mengirim tautan untuk membuat kata sandi baru.</p>
               <Input
                 label="Email"
                 name="email"
@@ -167,7 +167,7 @@ export function ForgotPasswordPage() {
                 autoComplete="email"
               />
               <Button type="submit" size="lg" className="w-full" busy={busy}>
-                Send link
+                Kirim tautan
               </Button>
             </>
           )}
@@ -181,11 +181,11 @@ export function ResetPasswordPage() {
   const token = useSearchParams()[0].get("token") ?? ""
   const [done, setDone] = useState(false)
   return (
-    <AuthPage title="New password">
+    <AuthPage title="Kata sandi baru">
       {done ? (
         <div className="space-y-5">
-          <Alert tone="info">Your password was changed.</Alert>
-          <ButtonLink to="/login">Sign in</ButtonLink>
+          <Alert tone="info">Kata sandi Anda sudah diubah.</Alert>
+          <ButtonLink to="/login">Masuk</ButtonLink>
         </div>
       ) : (
         <Form
@@ -202,14 +202,14 @@ export function ResetPasswordPage() {
           {(busy) => (
             <>
               <Input
-                label="New password"
+                label="Kata sandi baru"
                 name="password"
                 type="password"
                 autoComplete="new-password"
-                hint="At least 8 characters"
+                hint="Minimal 8 karakter"
               />
               <Button type="submit" size="lg" className="w-full" busy={busy}>
-                Save password
+                Simpan kata sandi
               </Button>
             </>
           )}
