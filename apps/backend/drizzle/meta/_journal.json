@@ -36,6 +36,13 @@
             "when": 1798644580751,
             "tag": "0004_quote_lines",
             "breakpoints": true
+        },
+        {
+            "idx": 5,
+            "version": "7",
+            "when": 1798660025497,
+            "tag": "0005_opening_hours",
+            "breakpoints": true
         }
     ]
 }

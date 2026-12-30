@@ -3,10 +3,9 @@ import { useState } from "react"
 import Markdown from "react-markdown"
 import { Link, useParams } from "react-router"
 import { ButtonLink, Modal, Photo, QueryView } from "@/components/ui"
-import { WhatsAppButton } from "@/components/WhatsApp"
 import { api, unwrap } from "@/lib/api"
-import { useStorefront, useTitle } from "@/lib/hooks"
-import { ContactLinks, Container, PageHeader } from "./Layout"
+import { useTitle } from "@/lib/hooks"
+import { Container, PageHeader } from "./Layout"
 
 export function GalleryPage() {
   useTitle("Galeri")
@@ -53,60 +52,6 @@ export function GalleryPage() {
           />
         </Modal>
       )}
-    </>
-  )
-}
-
-export function ContactPage() {
-  useTitle("Kontak")
-  const { data } = useStorefront()
-  const store = data?.store
-
-  return (
-    <>
-      <PageHeader title="Kontak">
-        Ada pertanyaan atau ide? Chat saja dengan kami.
-      </PageHeader>
-      <Container className="grid max-w-3xl gap-12 md:grid-cols-2">
-        <div>
-          {store?.whatsapp ? (
-            <>
-              <p className="mb-5 text-lg">
-                Kami melayani semua pertanyaan dan pesanan lewat WhatsApp.
-              </p>
-              <WhatsAppButton
-                phone={store.whatsapp}
-                text={`Halo ${store.storeName}, saya mau bertanya.`}
-                size="lg"
-              >
-                Chat di WhatsApp
-              </WhatsAppButton>
-            </>
-          ) : (
-            <p className="text-lg">
-              Punya ide? Ceritakan lewat{" "}
-              <Link
-                to="/custom"
-                className="font-medium text-main-strong underline underline-offset-4"
-              >
-                Pesan Custom
-              </Link>
-              .
-            </p>
-          )}
-        </div>
-        {(store?.address || store?.instagram) && (
-          <aside>
-            <h2 className="mb-3 font-semibold text-xl">
-              {store.address ? "Kunjungi kami" : "Kontak lain"}
-            </h2>
-            <ContactLinks
-              withPage={false}
-              className="font-medium text-main-strong underline underline-offset-4"
-            />
-          </aside>
-        )}
-      </Container>
     </>
   )
 }

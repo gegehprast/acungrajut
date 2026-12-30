@@ -43,6 +43,24 @@ describe("access", () => {
     expect((await staff.get("/api/admin/settings")).status).toBe(403)
   })
 
+  test("contact details appear in the shop", async () => {
+    const admin = await signedIn("admin")
+    const { data } = await admin.get<{
+      settings: Record<string, unknown>
+      bankAccounts: { bank: string; number: string; holder: string }[]
+    }>("/api/admin/settings")
+    const openingHours = "Senin sampai Sabtu, 09.00 sampai 17.00"
+    const { status } = await admin.put("/api/admin/settings", {
+      ...data,
+      settings: { ...data.settings, storeName: "Toko", openingHours },
+    })
+    expect(status).toBe(200)
+    const shop = await new Client().get<{ store: { openingHours: string } }>(
+      "/api/storefront",
+    )
+    expect(shop.data.store.openingHours).toBe(openingHours)
+  })
+
   test("disabling a user ends their session at once", async () => {
     const admin = await signedIn("admin")
     const customer = await signedIn("customer")

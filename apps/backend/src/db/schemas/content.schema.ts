@@ -56,6 +56,7 @@ export const storeSettings = pgTable(
     whatsapp: text().notNull().default(""),
     instagram: text().notNull().default(""),
     address: text().notNull().default(""),
+    openingHours: text().notNull().default(""),
     lowStockThreshold: integer().notNull().default(3),
     /** Set once the demo catalog was loaded, so it is never loaded twice */
     demoSeededAt: timestamp({ withTimezone: true }),

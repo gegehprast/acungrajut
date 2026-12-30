@@ -4240,6 +4240,10 @@
                           "type": "string",
                           "maxLength": 500
                         },
+                        "openingHours": {
+                          "type": "string",
+                          "maxLength": 300
+                        },
                         "lowStockThreshold": {
                           "type": "integer",
                           "minimum": 0,
@@ -4254,6 +4258,7 @@
                         "whatsapp",
                         "instagram",
                         "address",
+                        "openingHours",
                         "lowStockThreshold"
                       ],
                       "additionalProperties": false
@@ -4383,6 +4388,10 @@
                         "type": "string",
                         "maxLength": 500
                       },
+                      "openingHours": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
                       "lowStockThreshold": {
                         "type": "integer",
                         "minimum": 0,
@@ -4397,6 +4406,7 @@
                       "whatsapp",
                       "instagram",
                       "address",
+                      "openingHours",
                       "lowStockThreshold"
                     ]
                   },
@@ -8106,76 +8116,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "store": {
-                      "type": "object",
-                      "properties": {
-                        "storeName": {
-                          "type": "string"
-                        },
-                        "heroTitle": {
-                          "type": "string"
-                        },
-                        "heroText": {
-                          "type": "string"
-                        },
-                        "metaDescription": {
-                          "type": "string"
-                        },
-                        "whatsapp": {
-                          "type": "string"
-                        },
-                        "instagram": {
-                          "type": "string"
-                        },
-                        "address": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "storeName",
-                        "heroTitle",
-                        "heroText",
-                        "metaDescription",
-                        "whatsapp",
-                        "instagram",
-                        "address"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "categories": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Category"
-                      }
-                    },
-                    "pages": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "slug": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "slug",
-                          "title"
-                        ],
-                        "additionalProperties": false
-                      }
-                    }
-                  },
-                  "required": [
-                    "store",
-                    "categories",
-                    "pages"
-                  ],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/Storefront"
                 }
               }
             }
@@ -9921,6 +9862,82 @@
           "items",
           "events",
           "bankAccounts"
+        ],
+        "additionalProperties": false
+      },
+      "Storefront": {
+        "type": "object",
+        "properties": {
+          "store": {
+            "type": "object",
+            "properties": {
+              "storeName": {
+                "type": "string"
+              },
+              "heroTitle": {
+                "type": "string"
+              },
+              "heroText": {
+                "type": "string"
+              },
+              "metaDescription": {
+                "type": "string"
+              },
+              "whatsapp": {
+                "type": "string"
+              },
+              "instagram": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "openingHours": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "storeName",
+              "heroTitle",
+              "heroText",
+              "metaDescription",
+              "whatsapp",
+              "instagram",
+              "address",
+              "openingHours"
+            ],
+            "additionalProperties": false
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            }
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "store",
+          "categories",
+          "pages"
         ],
         "additionalProperties": false
       },

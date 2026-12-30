@@ -21,19 +21,22 @@ const CategorySchema = z
   })
   .meta({ id: "Category" })
 
-const StorefrontSchema = z.object({
-  store: z.object({
-    storeName: z.string(),
-    heroTitle: z.string(),
-    heroText: z.string(),
-    metaDescription: z.string(),
-    whatsapp: z.string(),
-    instagram: z.string(),
-    address: z.string(),
-  }),
-  categories: z.array(CategorySchema),
-  pages: z.array(z.object({ slug: z.string(), title: z.string() })),
-})
+const StorefrontSchema = z
+  .object({
+    store: z.object({
+      storeName: z.string(),
+      heroTitle: z.string(),
+      heroText: z.string(),
+      metaDescription: z.string(),
+      whatsapp: z.string(),
+      instagram: z.string(),
+      address: z.string(),
+      openingHours: z.string(),
+    }),
+    categories: z.array(CategorySchema),
+    pages: z.array(z.object({ slug: z.string(), title: z.string() })),
+  })
+  .meta({ id: "Storefront" })
 
 createRoute("GET", "/api/storefront")
   .openapi({

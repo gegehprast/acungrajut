@@ -260,14 +260,7 @@ function Footer() {
   )
 }
 
-export function ContactLinks({
-  className = "",
-  withPage = true,
-}: {
-  className?: string
-  /** Also link to the contact page */
-  withPage?: boolean
-}) {
+function ContactLinks({ className = "" }: { className?: string }) {
   const store = useStorefront().data?.store
   if (!store) return null
   return (
@@ -289,13 +282,11 @@ export function ContactLinks({
           </a>
         </li>
       )}
-      {withPage && (
-        <li>
-          <Link className={className} to="/contact">
-            Halaman kontak
-          </Link>
-        </li>
-      )}
+      <li>
+        <Link className={className} to="/contact">
+          Halaman kontak
+        </Link>
+      </li>
       {store.address && (
         <li className="whitespace-pre-line pt-1">{store.address}</li>
       )}

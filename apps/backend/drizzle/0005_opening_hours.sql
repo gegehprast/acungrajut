@@ -1,0 +1,1 @@
+ALTER TABLE "store_settings" ADD COLUMN "opening_hours" text DEFAULT '' NOT NULL;

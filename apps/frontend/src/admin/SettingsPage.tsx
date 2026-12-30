@@ -45,6 +45,7 @@ function SettingsForm({ data }: { data: Settings }) {
             whatsapp: text("settings.whatsapp"),
             instagram: text("settings.instagram"),
             address: text("settings.address"),
+            openingHours: text("settings.openingHours"),
             lowStockThreshold: toNumber(values["settings.lowStockThreshold"]),
           },
           bankAccounts: accounts.map((_, index) => ({
@@ -119,6 +120,15 @@ function SettingsForm({ data }: { data: Settings }) {
               name="settings.address"
               rows={3}
               defaultValue={settings.address}
+              hint="Tampil di halaman Kontak dengan tautan ke Google Maps"
+            />
+            <Textarea
+              label="Jam buka"
+              name="settings.openingHours"
+              rows={2}
+              placeholder="Senin sampai Sabtu, 09.00 sampai 17.00"
+              defaultValue={settings.openingHours}
+              hint="Kapan Anda membalas chat atau menerima kunjungan"
             />
           </Card>
 

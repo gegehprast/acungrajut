@@ -7,6 +7,7 @@
  */
 import path from "node:path"
 import { eq } from "drizzle-orm"
+import { z } from "zod"
 import { config } from "@/config"
 import { invalidateCache } from "@/core/cache"
 import { logger } from "@/core/logger"
@@ -39,16 +40,24 @@ async function createAdmin() {
     logger.warn("No admin account: set ADMIN_EMAIL and ADMIN_PASSWORD")
     return
   }
+  const email = z.email().safeParse(config.ADMIN_EMAIL.trim().toLowerCase())
+  if (!email.success) {
+    // Signing in needs the "@" to tell an email from a phone number
+    console.error(
+      `❌ ADMIN_EMAIL must be an email address such as admin@example.com, not "${config.ADMIN_EMAIL}"`,
+    )
+    process.exit(1)
+  }
   await db
     .insert(users)
     .values({
-      email: config.ADMIN_EMAIL.trim().toLowerCase(),
+      email: email.data,
       name: "Admin",
       role: "admin",
       passwordHash: await Bun.password.hash(config.ADMIN_PASSWORD),
     })
     .onConflictDoUpdate({ target: users.email, set: { role: "admin" } })
-  logger.info("✅ Admin account ready", { email: config.ADMIN_EMAIL })
+  logger.info("✅ Admin account ready", { email: email.data })
 }
 
 async function seedDemo() {

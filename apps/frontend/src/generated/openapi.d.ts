@@ -1248,6 +1248,23 @@ export interface components {
                 holder: string;
             }[];
         };
+        Storefront: {
+            store: {
+                storeName: string;
+                heroTitle: string;
+                heroText: string;
+                metaDescription: string;
+                whatsapp: string;
+                instagram: string;
+                address: string;
+                openingHours: string;
+            };
+            categories: components["schemas"]["Category"][];
+            pages: {
+                slug: string;
+                title: string;
+            }[];
+        };
         Category: {
             id: string;
             name: string;
@@ -4171,6 +4188,7 @@ export interface operations {
                             whatsapp: string | "";
                             instagram: string;
                             address: string;
+                            openingHours: string;
                             lowStockThreshold: number;
                         };
                         bankAccounts: {
@@ -4233,6 +4251,7 @@ export interface operations {
                         whatsapp: string | "";
                         instagram: string;
                         address: string;
+                        openingHours: string;
                         lowStockThreshold: number;
                     };
                     bankAccounts: {
@@ -7109,22 +7128,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        store: {
-                            storeName: string;
-                            heroTitle: string;
-                            heroText: string;
-                            metaDescription: string;
-                            whatsapp: string;
-                            instagram: string;
-                            address: string;
-                        };
-                        categories: components["schemas"]["Category"][];
-                        pages: {
-                            slug: string;
-                            title: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Storefront"];
                 };
             };
             /** @description Internal Server Error - Unexpected server error */

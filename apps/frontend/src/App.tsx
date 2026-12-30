@@ -18,12 +18,8 @@ import {
 import { CartPage } from "@/store/CartPage"
 import { CheckoutPage } from "@/store/CheckoutPage"
 import { CollectionPage } from "@/store/CollectionPage"
-import {
-  ContactPage,
-  ContentPage,
-  GalleryPage,
-  NotFoundPage,
-} from "@/store/ContentPages"
+import { ContactPage } from "@/store/ContactPage"
+import { ContentPage, GalleryPage, NotFoundPage } from "@/store/ContentPages"
 import { CustomPage, CustomRequestPage } from "@/store/CustomPages"
 import { HomePage } from "@/store/HomePage"
 import { StoreLayout } from "@/store/Layout"

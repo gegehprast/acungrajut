@@ -665,6 +665,7 @@ const SettingsSchema = z.object({
     .regex(/^@?[\w.]{0,30}$/, "Isi nama akunnya saja")
     .overwrite((name) => name.replace(/^@/, "")),
   address: optionalText(500),
+  openingHours: optionalText(300),
   lowStockThreshold: z.number().int().min(0).max(1000),
 })
 
